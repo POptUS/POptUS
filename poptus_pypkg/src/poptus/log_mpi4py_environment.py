@@ -11,6 +11,7 @@ def log_mpi4py_environment(comm, log):
         log("Unable to collect MPI environment information")
         return
 
+    log(f"MPI communicator size = {mpi_env['Size']}")
     log(f"Using mpi4py v{mpi_env['mpi4py_version']}")
 
     env_rc = mpi_env["mpi4py_rc"]
@@ -44,5 +45,3 @@ def log_mpi4py_environment(comm, log):
         log(msg)
     else:
         log("No MPI-related environment variables found")
-
-    log(f"MPI communicator size = {mpi_env['Size']}")
