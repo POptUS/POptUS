@@ -49,7 +49,7 @@ def log_executable(exe, log, error):
     executable.
 
     :param exe: path and name of executable whose information should be logged
-    :param log: function derived form |poptus| logger object that accpets as its
+    :param log: function derived form |poptus| logger object that accepts as its
         only argument a message to log.  Calling code should have already set
         the desired log tag and log level into the function.
     :param error: function derived for |poptus| logger object that accepts as its

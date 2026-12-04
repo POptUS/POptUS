@@ -1,6 +1,8 @@
 import os
 import abc
 
+import numpy as np
+
 from pathlib import (
     Path, PurePosixPath
 )
@@ -14,6 +16,8 @@ from ._constants import (
     ARCHIVE_MODEL_GROUP
 )
 from .LogicError import LogicError
+from .get_mpi4py_environment import get_mpi4py_environment
+from .get_openmp_environment import get_openmp_environment
 from .get_python_environment import get_python_environment
 from .get_platform_information import get_platform_information
 from .create_log_functions import create_log_functions
@@ -200,9 +204,6 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
         """
         Create the file from scratch and populate it with the basic, minimal
         internal structure.
-
-        .. todo::
-            * Store attributes such as creation datetime, user, system?
         """
         with self.open():
             self.create_group(ARCHIVE_MODEL_GROUP)
@@ -353,8 +354,6 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
         """
         Write the given parameter and inner function element orders to the
         model's portion of the archive.
-
-        This should only be called if the file is currently open.
         """
         if not self._has_item(ARCHIVE_MODEL_GROUP):
             msg = "File is empty or was not created with a model section"
@@ -370,7 +369,6 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
 
     def read_parameter_order(self):
         """
-        This should only be called if the file is currently open.
         """
         parameters_all = []
         j = 1
@@ -392,7 +390,6 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
 
     def read_inner_order(self):
         """
-        This should only be called if the file is currently open.
         """
         elements_all = []
         i = 1
@@ -423,9 +420,6 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
 
     def write_software_environment(self):
         """
-        .. todo::
-            * Write all OpenMP env vars as attributes.  This should include
-              GMP_* and KMP_* as well.
         """
         group = ARCHIVE_METHOD_GROUP.joinpath("SoftwareEnvironment")
         self.create_group(group)
@@ -442,3 +436,89 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
             self.write_attribute(group.joinpath(key), value)
 
         self.write_table(group.joinpath("Packages"), env_py["Packages"])
+
+    def write_openmp_environment(self, group):
+        """ 
+        Archive information related to OpenMP.  This is not meant to archive a
+        complete view of the OpenMP environment.  Rather, it is a best effort at
+        providing a basic summary to aid in producing traceable and reproducible
+        results.
+
+        This currently archives all env vars that match OMP_*, KMP_*, and
+        GOMP_*.  If a compatible env var has not been set, then it is not
+        archived.
+
+        This same information can be logged with
+        :py:func:`log_openmp_environment`.
+
+        :param group: Pre-existing group in which the information should be
+            archived
+        """
+        omp_group = group.joinpath("OpenMP")
+        self.create_group(omp_group)
+
+        for key, value in get_openmp_environment().items():
+            self.write_attribute(omp_group.joinpath(key), value)
+
+    def write_mpi4py_environment(self, group, comm):
+        """ 
+        Archive information related to ``mpi4py`` and its MPI backend as
+        collected from the MPI process's local environment.  This is not meant
+        to archive a complete view of the mpi4py/MPI environment.  Rather, it is
+        a best effort at providing a basic summary to aid in producing traceable
+        and reproducible results.
+        
+        This currently archives all env vars that match OMPI_*, PMI_*, PMIX_*,
+        MPICH_*, and I_MPI_*.  If a compatible env var has not been set, then it
+        is not archived.
+
+        This same information can be logged with
+        :py:func:`log_mpi4py_environment`.
+
+        :param group: Pre-existing group in which the information should be
+            archived
+        :param comm: MPI communicator to use to gather comm-specific information
+            (|eg| comm size)
+        """
+        mpi_group = group.joinpath("MPI")
+        mpi4py_group = mpi_group.joinpath("mpi4py")
+        rc_group = mpi4py_group.joinpath("rc")
+        vendor_group = mpi_group.joinpath("Vendor")
+        self.create_group(mpi_group)
+        self.create_group(mpi4py_group)
+        self.create_group(rc_group)
+        self.create_group(vendor_group)
+
+        mpi_env = get_mpi4py_environment(comm)
+
+        # -- General MPI
+        self.write_attribute(
+            mpi_group.joinpath("CommSize"), mpi_env["Size"]
+        )   
+
+        env_vars = mpi_env["EnvironmentVariables"]
+        for key, value in env_vars.items():
+            self.write_attribute(mpi_group.joinpath(key), value)
+
+        # -- mpi4py specific
+        self.write_attribute(
+            mpi4py_group.joinpath("Version"), mpi_env["mpi4py_version"]
+        )   
+        self.write_attribute(
+            mpi4py_group.joinpath("Standard"), mpi_env["MPIStandardVersion"]
+        )   
+        for key, value in mpi_env["mpi4py_rc"] .items():
+            if value is None:
+                self.write_attribute(rc_group.joinpath(key), "None")
+            else:
+                self.write_attribute(rc_group.joinpath(key), value)
+
+        impl, impl_ver = mpi_env["MPIVendor"]
+        self.write_attribute(mpi4py_group.joinpath("Vendor"), impl)
+        self.write_attribute(mpi4py_group.joinpath("VendorVersion"), impl_ver)
+
+        # -- mpi4py backend
+        lib_ver_arr = np.array(mpi_env["MPILibraryVersion"], dtype="S")
+        dtype = [("Information", lib_ver_arr.dtype)]
+        lib_ver_arr = np.rec.fromarrays((lib_ver_arr), dtype)
+        self.write_table(vendor_group.joinpath("LibraryInformation"), lib_ver_arr)
