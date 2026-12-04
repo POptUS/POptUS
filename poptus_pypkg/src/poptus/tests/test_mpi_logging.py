@@ -23,19 +23,6 @@ def main(verbosity):
     rank = MPI_COMM.Get_rank()
     is_lead = (rank == LEAD_MPI_PROCESS)
 
-    # import os
-    # print(f"MPI Vendor: {MPI.get_vendor()}")
-    # mpi_env_vars = [
-    #    'OMPI_COMM_WORLD_SIZE',
-    #    'PMI_SIZE',
-    #    'MV2_COMM_WORLD_SIZE',
-    #    'MPI_LOCALNRANKS'
-    # ]
-    # present_vars = {
-    #    var: os.environ.get(var) for var in mpi_env_vars if var in os.environ
-    # }
-    # print(f"Detected Launch Variables: {present_vars}")
-
     # ----- CREATE MPI-AWARE LOGGERS
     logger = poptus.create_logger({poptus._constants.LOG_LEVEL_KEY: verbosity},
                                   rank=rank, is_lead=is_lead)
@@ -49,6 +36,9 @@ def main(verbosity):
     # Log functions in worker processes use their own, internally-defined log
     # tags.  The value passed here to worker processes is ignored.
     log, debug, warn, error = poptus.create_log_functions(logger, LEAD_TAG)
+
+    # if is_lead:
+    #     poptus.log_mpi4py_environment(MPI_COMM, log)
 
     # Based on design of these loggers, there is no need for application codes
     # to log based on rank.  In fact, for this test we should **not** log based

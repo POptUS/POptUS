@@ -13,3 +13,16 @@ Logging
     :members: level, is_lead_logger, log, warn, error
 .. autoclass:: poptus.MpiWorkerLogger
     :members: level, is_lead_logger, log, warn, error
+
+Provenance Helper Functions
+---------------------------
+While users are free to use the following directly, they may prefer to use them
+indirectly |via| the ``log_*`` helper functions documented in
+:numref:`public_api_section`.
+
+.. autofunction:: poptus.get_username
+.. autofunction:: poptus.get_platform_information
+.. autofunction:: poptus.get_git_clone_information
+.. autofunction:: poptus.get_python_environment
+.. autofunction:: poptus.get_openmp_environment
+.. autofunction:: poptus.get_mpi4py_environment
