@@ -32,6 +32,17 @@ from .MpiWorkerLogger import MpiWorkerLogger
 from .create_logger import create_logger
 from .create_log_functions import create_log_functions
 
+from .now_utc import now_utc
+from .get_platform_information import get_platform_information
+from .get_username import get_username
+from .get_git_clone_information import get_git_clone_information
+from .get_python_environment import get_python_environment
+from .get_openmp_environment import get_openmp_environment
+from .get_mpi4py_environment import get_mpi4py_environment
+from .log_executable import log_executable
+from .log_openmp_environment import log_openmp_environment
+from .log_mpi4py_environment import log_mpi4py_environment
+
 # ----- Python unittest-based test framework
 # Used for automatic test discovery
 from .load_tests import load_tests
