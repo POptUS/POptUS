@@ -3,7 +3,7 @@ import os
 
 def get_openmp_environment():
     """
-    This is not meant to provide a complete view of the OpenMP  environment.
+    This is not meant to provide a complete view of the OpenMP environment.
     Rather, it is a best effort at providing a basic summary that can help users
     quickly assess if an expensive run is well-configured (See
     :py:func:`log_openmp_environment`) as well as to aid in producing traceable

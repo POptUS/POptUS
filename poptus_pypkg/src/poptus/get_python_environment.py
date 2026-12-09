@@ -11,7 +11,13 @@ from .get_git_clone_information import get_git_clone_information
 
 def get_python_environment():
     """
-    :return: Information related to the current Python environment
+    This is not meant to provide a complete view of the Python environment.
+    Rather, it is a best effort to aid in producing traceable and reproducible
+    results.
+
+    :return: Information related to the current Python environment.  If the
+        Python-specific env vars PYTHONHOME and PYTHONPATH are set, they are
+        included in the results.  If not, they are omitted.
     """
     # ----- HARDCODED VALUES
     PY_ENV_VARS = {"PYTHONHOME", "PYTHONPATH"}
@@ -37,6 +43,7 @@ def get_python_environment():
             key: os.environ[key] for key in PY_ENV_VARS if key in os.environ
         },
         "Packages": None,
+        "NumPy": np.show_config(mode='dicts')
     }
 
     # ----- GET LIST OF INSTALLED PACKAGES & SANITY CHECK
@@ -66,18 +73,6 @@ def get_python_environment():
 
         assert name not in packages_all
         packages_all[name] = (version, location, sha, state)
-
-    # ----- STORE PACKAGE INFORMATION FOR IMMEDIATE WRITING WITH HDF5
-    columns = ["version", "editable", "commit", "state"]
-    data = [np.array(sorted(packages_all.keys()), dtype="S")]
-    dtype = [("package", data[0].dtype)]
-    for i, name in enumerate(columns):
-        data.append(
-            np.array([packages_all[key.decode()][i] for key in data[0]], dtype="S")
-        )
-        dtype.append((name, data[i+1].dtype))
-    env["Packages"] = np.rec.fromarrays(data, dtype)
-
-    # TODO: Get NumPy config
+    env["Packages"] = packages_all
 
     return env
