@@ -1,13 +1,19 @@
 import os
 
 try:
-    import mpi4py
+    import mpi4py.MPI
     is_mpi_available = True
-except:
+except ModuleNotFoundError:
     is_mpi_available = False
 
 
-def get_mpi4py_environment(comm):
+# We need tests to be able to manually set is_mpi_available=False when mpi4py is
+# indeed installed in the testing environment.  Since that variable is in the
+# module's scope rather than the function's scope, we need the module's (i.e.,
+# file's) name to differ from the function's name.  Hence, we break standard
+# filenaming conventions by having the file's name start with a leading
+# underscore despite the fact that the function is in the public interface.
+def get_mpi4py_environment(mpi_comm):
     """
     This is not meant to provide a complete view of the mpi4py/MPI environment.
     Rather, it is a best effort at providing a basic summary that can help users
@@ -15,7 +21,14 @@ def get_mpi4py_environment(comm):
     :py:func:`log_mpi4py_environment`) as well as to aid in producing traceable
     and reproducible results.
 
-    :param comm: MPI communicator to use to gather comm-specific information
+    .. todo::
+        * Doesn't seem like users should have to pass an error log function to
+          this, but it does make sense for this function to raise errors.  Once
+          there are both log_* and archiver.write_* functions, should this be
+          pulled into the private interface and the error check turned into an
+          assert?  Ditto for other get_* functions?
+
+    :param mpi_comm: MPI communicator to use to gather comm-specific information
         (|eg| comm size)
     :return:  ``None`` if ``mpi4py`` is not installed.  ``dict`` of information
         related to ``mpi4py`` and its MPI backend as collected from the MPI
@@ -27,6 +40,8 @@ def get_mpi4py_environment(comm):
 
     if not is_mpi_available:
         return None
+    if not isinstance(mpi_comm, mpi4py.MPI.Comm):
+        raise TypeError("mpi_comm is not a valid mpi4py communicator")
 
     rc = mpi4py.rc
     lib_ver = [e for e in mpi4py.MPI.Get_library_version().split("\n") if e != ""]
@@ -35,7 +50,7 @@ def get_mpi4py_environment(comm):
     for key, value in os.environ.items():
         for family in ENV_VARS_PREFIX:
             # Allow env vars with lowercase suffix to pass through
-            if key.startswith(family) and key.lstrip(family) != "":
+            if key.startswith(family) and key.replace(family, "", count=1) != "":
                 env_vars[key] = value
 
     local_env= {
@@ -49,8 +64,8 @@ def get_mpi4py_environment(comm):
         "MPILibraryVersion": lib_ver,
         "EnvironmentVariables": env_vars,
         "Processor": mpi4py.MPI.Get_processor_name(),
-        "Rank": comm.Get_rank(),
-        "Size": comm.Get_size()
+        "Rank": mpi_comm.Get_rank(),
+        "Size": mpi_comm.Get_size()
     }
 
     return local_env

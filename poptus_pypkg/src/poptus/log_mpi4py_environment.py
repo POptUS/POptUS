@@ -1,4 +1,4 @@
-from .get_mpi4py_environment import get_mpi4py_environment
+from ._get_mpi4py_environment import get_mpi4py_environment
 
 
 def log_mpi4py_environment(comm, log):

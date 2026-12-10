@@ -17,7 +17,7 @@ def get_openmp_environment():
     for key, value in os.environ.items():
         for family in {"OMP_", "GOMP_", "KMP_"}:
             # Allow env vars with lowercase suffix to pass through
-            if key.startswith(family) and key.lstrip(family) != "":
+            if key.startswith(family) and key.replace(family, "", 1) != "":
                 env_vars[key] = value
 
     return env_vars
