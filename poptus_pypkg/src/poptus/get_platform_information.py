@@ -19,6 +19,5 @@ def get_platform_information():
         "OSVersion": platform.release(),
         "Platform": platform.platform(),
         "PlatformVersion": platform.version(),
-        "Hostname": hostname,
-        "Processor": platform.processor()
+        "Hostname": hostname
     }

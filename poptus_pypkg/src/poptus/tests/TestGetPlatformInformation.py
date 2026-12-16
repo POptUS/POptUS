@@ -10,7 +10,7 @@ import poptus
 class TestGetPlatformInformation(unittest.TestCase):
     def testContent(self):
         KEYS = {
-            "Hostname", "Machine", "Processor",
+            "Hostname", "Machine",
             "OS", "OSVersion",
             "Platform", "PlatformVersion"
         }
@@ -20,5 +20,4 @@ class TestGetPlatformInformation(unittest.TestCase):
         self.assertEqual(set(info), KEYS)
         for key, value in info.items():
             self.assertTrue(isinstance(value, str))
-            print(key, value)
-            # self.assertNotEqual(value, "")
+            self.assertNotEqual(value, "")
