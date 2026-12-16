@@ -38,6 +38,7 @@ def main(verbosity):
     log, debug, warn, error = poptus.create_log_functions(logger, LEAD_TAG)
 
     # if is_lead:
+    #     poptus.log_openmp_environment(log)
     #     poptus.log_mpi4py_environment(MPI_COMM, log)
 
     # Based on design of these loggers, there is no need for application codes

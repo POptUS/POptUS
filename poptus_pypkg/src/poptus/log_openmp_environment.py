@@ -9,11 +9,9 @@ def log_openmp_environment(log):
     well-configured as well as to aid in producing traceable and reproducible
     results.
 
-    This currently logs all env vars that match OMP_*, KMP_*, and GOMP_*.  If a
-    compatible env var has not been set, then it is not logged.
-
-    This same information can be logged with
-    :py:func:`AbstractArchiver.write_openmp_environment`.
+    This currently logs all env vars that match ``OMP_*``, ``KMP_*``, and
+    ``GOMP_*``.  If a compatible env var has not been set, then it is not
+    logged.
 
     :param log: function derived form |poptus| logger object that accepts as its
         only argument a message to log.  Calling code should have already set
