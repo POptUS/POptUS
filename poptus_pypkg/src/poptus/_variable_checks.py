@@ -17,7 +17,7 @@ def is_finite_real(x):
     :return: ``True`` if **x** is a floating point variable whose content is a
         finite real.  Aside from the obvious cases, ``False`` is returned if
         **x** is ``NaN``, ``+/-Inf``, a ``bool``, a complex variable with or
-        without an imaginay part, or, for example, any container containing one
+        without an imaginary part, or, for example, any container containing one
         or more finite reals.
     """
     return isinstance(x, numbers.Real) and (not isinstance(x, numbers.Integral)) and \
@@ -28,7 +28,7 @@ def is_extended_real(x):
     """
     :return: ``True`` if **x** is a floating point variable whose content is an
         extended real.  Aside from the obvious cases, ``False`` is returned if
-        **x** is ``NaN``, a complex variable with or without an imaginay part,
+        **x** is ``NaN``, a complex variable with or without an imaginary part,
         or, for example, any container containing one or more extended reals.
     """
     return isinstance(x, numbers.Real) and (not isinstance(x, numbers.Integral)) and \
