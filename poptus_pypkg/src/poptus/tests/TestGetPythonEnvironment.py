@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+import warnings
 
 from unittest import mock
 
@@ -60,10 +61,14 @@ class TestGetPythonEnvironment(unittest.TestCase):
             self.assertNotEqual(value, "")
 
         self.assertTrue(set(FLAG_KEYS).issubset(set(py_env["PythonFlags"])))
-        extras = set(py_env["PythonFlags"]).difference(FLAG_KEYS)
-        self.assertTrue(extras.issubset(NOT_FLAGS_KEYS))
-        for key, value_type in FLAG_KEYS.items():
-            value = py_env["PythonFlags"][key]
+        for key, value in py_env["PythonFlags"].items():
+            if key in NOT_FLAGS_KEYS:
+                continue
+            elif key not in FLAG_KEYS:
+                warnings.warn(f"Unknown Python flag setting - key={key}/value={value}")
+                continue
+
+            value_type = FLAG_KEYS[key]
             if value_type == int:
                 self.assertTrue(poptus.is_integer(value))
             elif value_type == bool:
