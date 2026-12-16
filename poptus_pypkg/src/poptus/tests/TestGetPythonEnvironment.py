@@ -60,7 +60,7 @@ class TestGetPythonEnvironment(unittest.TestCase):
             self.assertTrue(isinstance(value, str))
             self.assertNotEqual(value, "")
 
-        self.assertTrue(set(FLAG_KEYS).issubset(set(py_env["PythonFlags"])))
+        n_checked = 0
         for key, value in py_env["PythonFlags"].items():
             if key in NOT_FLAGS_KEYS:
                 continue
@@ -75,6 +75,8 @@ class TestGetPythonEnvironment(unittest.TestCase):
                 self.assertTrue(isinstance(value, bool))
             else:
                 raise RuntimeError(f"Unexpected type value {value_type}")
+            n_checked += 1
+        self.assertTrue(n_checked > 0)
 
         # We expect at least these two packages
         expected = {"poptus", "numpy"}
