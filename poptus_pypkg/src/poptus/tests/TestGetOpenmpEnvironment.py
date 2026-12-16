@@ -5,6 +5,7 @@ from unittest import mock
 
 from poptus import get_openmp_environment
 
+
 # IMPORTANT: All tests must mock os.environ to avoid altering the user's actual
 # environment
 class TestGetOpenMPEnvironment(unittest.TestCase):
@@ -13,7 +14,7 @@ class TestGetOpenMPEnvironment(unittest.TestCase):
         # Always test with some unrelated env vars
         self.__base = {"PATH": "/usr/bin", "HOME": "/home/user"}
 
-        self.__OMP = {"OMP_NUM_THREADS": "4", "OMP_SCHEDULE": "dynamic"} 
+        self.__OMP = {"OMP_NUM_THREADS": "4", "OMP_SCHEDULE": "dynamic"}
         self.__KMP = {"KMP_AFFINITY": "compact", "KMP_BLOCKTIME": "0"}
         self.__GOMP = {"GOMP_CPU_AFFINITY": "0-3", "GOMP_STACKSIZE": "1024"}
 

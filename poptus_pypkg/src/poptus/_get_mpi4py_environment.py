@@ -15,9 +15,9 @@ except ModuleNotFoundError:
 # underscore despite the fact that the function is in the public interface.
 def get_mpi4py_environment(mpi_comm):
     """
-    This is not meant to provide a complete view of the mpi4py/MPI environment.
-    Rather, it is a best effort at providing a basic summary that can help users
-    quickly assess if an expensive run is well-configured (See
+    This is not meant to provide a complete view of the ``mpi4py``/MPI
+    environment.  Rather, it is a best effort at providing a basic summary that
+    can help users quickly assess if an expensive run is well-configured (See
     :py:func:`log_mpi4py_environment`) as well as to aid in producing traceable
     and reproducible results.
 
@@ -30,11 +30,12 @@ def get_mpi4py_environment(mpi_comm):
 
     :param mpi_comm: MPI communicator to use to gather comm-specific information
         (|eg| comm size)
-    :return:  ``None`` if ``mpi4py`` is not installed.  ``dict`` of information
-        related to ``mpi4py`` and its MPI backend as collected from the MPI
-        process's local environment.  We currently include in the result all env
-        vars that match OMPI_*, PMI_*, PMIX_*, MPICH_*, and I_MPI_*.  If a
-        compatible env var has not been set, then it is not included.
+    :return:  ``None`` if ``mpi4py`` is not installed.  Otherwise, a ``dict`` of
+        information related to ``mpi4py`` and its MPI backend as collected from
+        the MPI process's local environment.  We currently include in the result
+        all env vars that match ``OMPI_*``, ``PMI_*``, ``PMIX_*``, ``MPICH_*``,
+        and ``I_MPI_*``.  If a compatible env var has not been set, then it is
+        not included.
     """
     ENV_VARS_PREFIX = ("OMPI_", "PMI_", "PMIX_", "MPICH_", "I_MPI_")
 
@@ -53,7 +54,7 @@ def get_mpi4py_environment(mpi_comm):
             if key.startswith(family) and key.replace(family, "", count=1) != "":
                 env_vars[key] = value
 
-    local_env= {
+    local_env = {
         "mpi4py_version": mpi4py.__version__,
         "mpi4py_rc": {
             name: getattr(rc, name) for name in dir(rc)

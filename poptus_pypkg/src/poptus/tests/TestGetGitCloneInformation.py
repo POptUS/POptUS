@@ -71,7 +71,7 @@ class TestGetGitCloneInformation(unittest.TestCase):
             poptus.get_git_clone_information(str(bad))
 
     def testNoGit(self):
-        with mock.patch("shutil.which", return_value=None) as which:
+        with mock.patch("shutil.which", return_value=None):
             sha, state = poptus.get_git_clone_information(self.__repo)
         self.assertEqual(sha, "no git")
         self.assertEqual(state, "unknown")

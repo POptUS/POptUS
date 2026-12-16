@@ -25,11 +25,11 @@ def _collect_dependence_info(cmd, flags, exe, error):
         msg = f"Unable to run command (Return code {code})\n"
         msg += f"\tsubprocess command: {' '.join(err.cmd)}"
         if stdout != "":
-            msg += f"\n\tstdout"
+            msg += "\n\tstdout"
             for line in stdout.split("\n"):
                 msg += f"\n\t\t{line}"
         if stderr != "":
-            msg += f"\n\tstderr"
+            msg += "\n\tstderr"
             for line in stderr.split("\n"):
                 msg += f"\n\t\t{line}"
         error(msg)

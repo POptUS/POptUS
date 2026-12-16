@@ -22,9 +22,11 @@ class TestGetPythonEnvironment(unittest.TestCase):
         }
         FLAG_KEYS = {
             "bytes_warning": int,
+            "context_aware_warnings": int,
             "debug": int,
             "dev_mode": bool,
             "dont_write_bytecode": int,
+            "gil": int,
             "hash_randomization": int,
             "ignore_environment": int,
             "inspect": int,
@@ -36,6 +38,7 @@ class TestGetPythonEnvironment(unittest.TestCase):
             "optimize": int,
             "quiet": int,
             "safe_path": bool,
+            "thread_inherit_context": int,
             "utf8_mode": int,
             "verbose": int,
             "warn_default_encoding": int

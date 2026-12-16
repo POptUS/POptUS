@@ -18,6 +18,7 @@ class TestGetPlatformInformation(unittest.TestCase):
         info = poptus.get_platform_information()
 
         self.assertEqual(set(info), KEYS)
-        for value in info.values():
+        for key, value in info.items():
             self.assertTrue(isinstance(value, str))
+            print(key, value)
             self.assertNotEqual(value, "")
