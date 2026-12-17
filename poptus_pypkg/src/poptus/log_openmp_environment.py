@@ -22,7 +22,10 @@ def log_openmp_environment(log):
         log("No OpenMP-related environment variables found")
         return
 
+    # Do not add carriage return at end of message
     msg = "OpenMP-related environment variables"
-    for key, value in omp_env.items():
+    for key in sorted(omp_env):
+        value = omp_env[key]
         msg += f"\n\t{key} = {value}"
+
     log(msg)

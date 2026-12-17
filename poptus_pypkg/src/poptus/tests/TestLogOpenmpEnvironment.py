@@ -10,45 +10,43 @@ from unittest import mock
 import poptus
 
 
-# The underlying functionality is already tested by TestGetOpenMPEnvironment.
+# The underlying functionality is already tested by TestGetOpenmpEnvironment.
 # Therefore, we need only confirm correct logging here.
 #
-# IMPORTANT: All tests must mock os.environ to avoid altering the user's actual
+# IMPORTANT: All tests that run the actual function but want to control
+# environment variables must mock os.environ to avoid altering the user's actual
 # environment
 class TestLogOpenmpEnvironment(unittest.TestCase):
 
     def setUp(self):
+        # dictionary values should not be in alphabetic order
         self.__base = {"PATH": "/usr/bin", "HOME": "/home/user"}
         self.__env_vars = {
             "OMP_NUM_THREADS": "4", "OMP_SCHEDULE": "dynamic",
             "KMP_AFFINITY": "compact", "KMP_BLOCKTIME": "0",
             "GOMP_CPU_AFFINITY": "0-3", "GOMP_STACKSIZE": "1024"}
 
-    def _log(self, msg):
-        self.assertTrue(isinstance(msg, str))
-        lines = [e.strip() for e in msg.split("\n")]
-        self.assertFalse("" in lines)
-        self.assertEqual(len(lines), len(self.__env_vars) + 1)
-        self.assertEqual(lines[0], "OpenMP-related environment variables")
-        for each in lines[1:]:
-            key, value = each.split("=")
-            self.assertTrue(key.strip() in self.__env_vars)
-            self.assertEqual(value.strip(), self.__env_vars[key.strip()])
-
-    def _log_no_env_var(self, msg):
-        self.assertTrue(isinstance(msg, str))
-        lines = [e.strip() for e in msg.split("\n")]
-        self.assertFalse("" in lines)
-        self.assertEqual(1, len(lines))
-        self.assertEqual(
-            lines[0], "No OpenMP-related environment variables found"
-        )
-
     def testNoEnvVars(self):
+        EXPECTED = "No OpenMP-related environment variables found"
+
+        log = mock.Mock()
         with mock.patch.dict(os.environ, self.__base, clear=True):
-            poptus.log_openmp_environment(self._log_no_env_var)
+            poptus.log_openmp_environment(log)
+        log.assert_called_once_with(EXPECTED)
 
     def testWithEnvVars(self):
+        EXPECTED = (
+            "OpenMP-related environment variables\n"
+            "\tGOMP_CPU_AFFINITY = 0-3\n"
+            "\tGOMP_STACKSIZE = 1024\n"
+            "\tKMP_AFFINITY = compact\n"
+            "\tKMP_BLOCKTIME = 0\n"
+            "\tOMP_NUM_THREADS = 4\n"
+            "\tOMP_SCHEDULE = dynamic"
+        )
+
+        log = mock.Mock()
         env = {**self.__base, **self.__env_vars}
         with mock.patch.dict(os.environ, env, clear=True):
-            poptus.log_openmp_environment(self._log)
+            poptus.log_openmp_environment(log)
+        log.assert_called_once_with(EXPECTED)

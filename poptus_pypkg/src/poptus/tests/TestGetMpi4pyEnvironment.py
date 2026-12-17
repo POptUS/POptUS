@@ -1,9 +1,9 @@
 import unittest
 try:
-    import mpi4py
-    has_mpi4py = True
-except ModuleNotFoundError:
-    has_mpi4py = False
+    import mpi4py.MPI as MPI
+    MPI4PY_AVAILABLE = True
+except ImportError:
+    MPI4PY_AVAILABLE = False
 
 from unittest import mock
 
@@ -21,20 +21,19 @@ class TestGetMpi4pyEnvironment(unittest.TestCase):
         # valid MPI communicator.  Therefore, we should expect this test
         # to pass regardless of what we pass.
         for not_a_comm in [None, "not_a_comm", 1, {}]:
-            if has_mpi4py:
-                self.assertFalse(isinstance(not_a_comm, mpi4py.MPI.Comm))
+            if MPI4PY_AVAILABLE:
                 with mock.patch.object(poptus._get_mpi4py_environment,
-                                       "is_mpi_available", False):
+                                       "MPI4PY_AVAILABLE", False):
                     self.assertTrue(poptus.get_mpi4py_environment(not_a_comm) is None)
             else:
                 self.assertTrue(poptus.get_mpi4py_environment(not_a_comm) is None)
 
-    @unittest.skipIf(not has_mpi4py, "mpi4py not installed")
+    @unittest.skipIf(not MPI4PY_AVAILABLE, "mpi4py not installed")
     def testBadComm(self):
         for bad in [None, "not_a_comm", 1, {}]:
             with self.assertRaises(TypeError):
                 poptus.get_mpi4py_environment(bad)
 
-        env = poptus.get_mpi4py_environment(mpi4py.MPI.COMM_WORLD)
+        env = poptus.get_mpi4py_environment(MPI.COMM_WORLD)
         self.assertTrue(isinstance(env, dict))
         self.assertTrue(env)
