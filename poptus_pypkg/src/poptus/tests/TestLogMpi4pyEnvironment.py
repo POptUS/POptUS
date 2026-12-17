@@ -21,7 +21,7 @@ import poptus
 # need only confirm correct logging here.
 #
 # IMPORTANT: All tests that run the actual function but want to control
-# enviroment variables must mock os.environ to avoid altering the user's actual
+# environment variables must mock os.environ to avoid altering the user's actual
 # environment
 class TestLogMpi4pyEnvironment(unittest.TestCase):
 
