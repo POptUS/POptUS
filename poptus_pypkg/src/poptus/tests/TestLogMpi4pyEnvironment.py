@@ -6,19 +6,20 @@ import copy
 import os
 import sys
 import unittest
+
+from unittest import mock
+
+import poptus
+
 try:
     import mpi4py.MPI as MPI
     MPI4PY_AVAILABLE = True
 except ImportError:
     MPI4PY_AVAILABLE = False
 
-from unittest import mock
 
-import poptus
-
-
-# The underlying functionality is already tested by elsewhere.  Therefore, we
-# need only confirm correct logging here.
+# The underlying functionality is already tested elsewhere.  Therefore, we need
+# only confirm correct logging here.
 #
 # IMPORTANT: All tests that run the actual function but want to control
 # environment variables must mock os.environ to avoid altering the user's actual
@@ -26,7 +27,7 @@ import poptus
 class TestLogMpi4pyEnvironment(unittest.TestCase):
 
     def setUp(self):
-        # dictionary values should not be in alphabetic order
+        # dictionary keys should not be in alphabetic order
         self.__env = {
             "Size": 4,
             "mpi4py_version": "3.1.4",
@@ -36,7 +37,7 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             "MPILibraryVersion": ["Open MPI v4.1.2", "Built on Linux"],
             "EnvironmentVariables": {
                 "OMPI_COMM_WORLD_SIZE": "4", "OMPI_UNIVERSE_SIZE": "8",
-                "PMI_RANK": "2", "PMI_SIZE": "4",
+                "PMI_SIZE": "4", "PMI_RANK": "2",
                 "MPICH_DISABLE_SHM": "1", "MPICH_DISABLE_SOCK": "0",
                 "I_MPI_PIN": "on", "I_MPI_PIN_DOMAIN": "auto:compact"}
         }
@@ -55,7 +56,7 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             poptus.log_mpi4py_environment(self.__comm, self.__log)
         mocked_get.assert_called_once_with(self.__comm)
 
-    def testNoMpi4pyInstallation(self):
+    def test_no_mpi4py_installation(self):
         # Code run in an env with no mpi4py would be unable to create a
         # valid MPI communicator.  Therefore, we should expect this test
         # to pass regardless of what we pass.
@@ -71,14 +72,14 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             )
             self.__log.reset_mock()
 
-    def testFullEnvironment(self):
+    def test_full_environment(self):
         EXPECTED = (
             "MPI communicator size = 4\n"
             "Using mpi4py v3.1.4\n"
-            "MPI rc contents\n"
+            "mpi4py rc contents\n"
             "\tinitialize = True\n"
             "\tthreads = True\n"
-            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py using 3.1 MPI standard\n"
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "MPI implementation library information\n"
@@ -97,12 +98,12 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self._run()
         self.__log.assert_called_once_with(EXPECTED)
 
-    def testEmptyRc(self):
+    def test_empty_rc(self):
         EXPECTED = (
             "MPI communicator size = 4\n"
             "Using mpi4py v3.1.4\n"
-            "MPI rc empty\n"
-            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py rc empty\n"
+            "mpi4py using 3.1 MPI standard\n"
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "MPI implementation library information\n"
@@ -121,14 +122,14 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self._run(mpi4py_rc={})
         self.__log.assert_called_once_with(EXPECTED)
 
-    def testEmptyLibraryVersion(self):
+    def test_empty_library_version(self):
         EXPECTED = (
             "MPI communicator size = 4\n"
             "Using mpi4py v3.1.4\n"
-            "MPI rc contents\n"
+            "mpi4py rc contents\n"
             "\tinitialize = True\n"
             "\tthreads = True\n"
-            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py using 3.1 MPI standard\n"
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "No MPI implementation library information found\n"
@@ -145,14 +146,14 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self._run(MPILibraryVersion=[])
         self.__log.assert_called_once_with(EXPECTED)
 
-    def testNoEnvironmentVariables(self):
+    def test_no_environment_variables(self):
         EXPECTED = (
             "MPI communicator size = 4\n"
             "Using mpi4py v3.1.4\n"
-            "MPI rc contents\n"
+            "mpi4py rc contents\n"
             "\tinitialize = True\n"
             "\tthreads = True\n"
-            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py using 3.1 MPI standard\n"
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "MPI implementation library information\n"
@@ -163,12 +164,12 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self._run(EnvironmentVariables={})
         self.__log.assert_called_once_with(EXPECTED)
 
-    def testAllOptionalSectionsEmpty(self):
+    def test_all_optional_sections_empty(self):
         EXPECTED = (
             "MPI communicator size = 4\n"
             "Using mpi4py v3.1.4\n"
-            "MPI rc empty\n"
-            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py rc empty\n"
+            "mpi4py using 3.1 MPI standard\n"
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "No MPI implementation library information found\n"
@@ -180,11 +181,14 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self.__log.assert_called_once_with(EXPECTED)
 
     @unittest.skipIf(not MPI4PY_AVAILABLE, "mpi4py not installed")
-    def testLogging(self):
+    def test_logging(self):
+        BASE = {"PATH": "/usr/bin", "HOME": "/home/user"}
+
         comm = MPI.COMM_WORLD
 
         messages = []
-        env = self.__env["EnvironmentVariables"]
+        mpi_env = self.__env["EnvironmentVariables"]
+        env = {**mpi_env, **BASE}
         with mock.patch.dict(os.environ, env, clear=True):
             poptus.log_mpi4py_environment(comm, messages.append)
         self.assertEqual(len(messages), 1)
@@ -194,13 +198,13 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
 
         self.assertIn(f"MPI communicator size = {comm.Get_size()}", msg)
         self.assertIn("Using mpi4py v", msg)
-        self.assertTrue(("MPI rc contents" in msg) ^ ("MPI rc empty" in msg))
-        self.assertTrue("mpi4py implementing" in msg and "MPI standard" in msg)
+        self.assertTrue(("mpi4py rc contents" in msg) ^ ("mpi4py rc empty" in msg))
+        self.assertTrue("mpi4py using" in msg and "MPI standard" in msg)
         self.assertIn("mpi4py vendor information", msg)
         self.assertTrue(
             ("MPI implementation library information" in msg)
             ^ ("No MPI implementation library information found" in msg)
         )
         self.assertIn("MPI-related environment variables", msg)
-        for key, value in env.items():
+        for key, value in mpi_env.items():
             self.assertIn(f"\t{key} = {value}", msg)

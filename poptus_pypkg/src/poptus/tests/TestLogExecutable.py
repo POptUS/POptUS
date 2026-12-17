@@ -17,10 +17,10 @@ class TestLogExecutable(unittest.TestCase):
         expected = [
             "Executable information",
             self.__exe,
-            "Unable to collect external dependence information with ldd or otool"
+            "Unable to collect external dependency information with ldd or otool"
         ]
 
-        self.assertTrue(isinstance(msg, str))
+        self.assertIsInstance(msg, str)
         lines = [e.strip() for e in msg.split("\n") if e.strip() != ""]
         self.assertEqual(len(lines), len(expected))
         for i, each in enumerate(expected):
@@ -43,11 +43,11 @@ class TestLogExecutable(unittest.TestCase):
         # Resolve path down to base Python in case this is run through a venv.
         self.__exe = str(Path(sys.executable).resolve())
 
-    def testNoTool(self):
+    def test_no_tool(self):
         with mock.patch("shutil.which", return_value=None):
             poptus.log_executable(self.__exe, self._log_no_tool, self._error)
 
     @unittest.skipIf((shutil.which("ldd") is None) and
                      (shutil.which("otool") is None), "No util available")
-    def testTool(self):
+    def test_tool(self):
         poptus.log_executable(self.__exe, self._log, self._error)

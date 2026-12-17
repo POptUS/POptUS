@@ -22,11 +22,11 @@ class TestLogOpenmpEnvironment(unittest.TestCase):
         # dictionary values should not be in alphabetic order
         self.__base = {"PATH": "/usr/bin", "HOME": "/home/user"}
         self.__env_vars = {
-            "OMP_NUM_THREADS": "4", "OMP_SCHEDULE": "dynamic",
+            "OMP_SCHEDULE": "dynamic", "OMP_NUM_THREADS": "4",
             "KMP_AFFINITY": "compact", "KMP_BLOCKTIME": "0",
-            "GOMP_CPU_AFFINITY": "0-3", "GOMP_STACKSIZE": "1024"}
+            "GOMP_STACKSIZE": "1024", "GOMP_CPU_AFFINITY": "0-3"}
 
-    def testNoEnvVars(self):
+    def test_no_env_vars(self):
         EXPECTED = "No OpenMP-related environment variables found"
 
         log = mock.Mock()
@@ -34,7 +34,7 @@ class TestLogOpenmpEnvironment(unittest.TestCase):
             poptus.log_openmp_environment(log)
         log.assert_called_once_with(EXPECTED)
 
-    def testWithEnvVars(self):
+    def test_with_env_vars(self):
         EXPECTED = (
             "OpenMP-related environment variables\n"
             "\tGOMP_CPU_AFFINITY = 0-3\n"
