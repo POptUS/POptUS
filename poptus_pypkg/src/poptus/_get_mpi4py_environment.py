@@ -50,7 +50,7 @@ def get_mpi4py_environment(mpi_comm):
     for key, value in os.environ.items():
         for family in ENV_VARS_PREFIX:
             # Allow env vars with lowercase suffix to pass through
-            if key.startswith(family) and key.replace(family, "", count=1) != "":
+            if key.startswith(family) and key.replace(family, "", 1) != "":
                 env_vars[key] = value
 
     local_env = {
