@@ -11,12 +11,12 @@ def log_mpi4py_environment(comm, log):
     and reproducible results.
 
     This currently logs all env vars that match ``OMPI_*``, ``PMI_*``,
-    ``PMIX_*``, ``MPICH_*``, and ``I_MPI_*``.  If a compatible env var has not
-    been set, then it is not logged.
+    ``MPICH_*``, and ``I_MPI_*``.  If a compatible env var has not been set,
+    then it is not logged.
 
     :param comm: MPI communicator to use to gather comm-specific information
         (|eg| comm size)
-    :param log: function derived form |poptus| logger object that accepts as its
+    :param log: function derived from |poptus| logger object that accepts as its
         only argument a message to log.  Calling code should have already set
         the desired log tag and log level into the function.
     """
@@ -25,37 +25,42 @@ def log_mpi4py_environment(comm, log):
         log("Unable to collect MPI environment information")
         return
 
-    log(f"MPI communicator size = {mpi_env['Size']}")
-    log(f"Using mpi4py v{mpi_env['mpi4py_version']}")
+    msg = f"MPI communicator size = {mpi_env['Size']}\n"
+    msg += f"Using mpi4py v{mpi_env['mpi4py_version']}\n"
 
     env_rc = mpi_env["mpi4py_rc"]
     if env_rc:
-        msg = "MPI rc contents"
-        for key, value in env_rc.items():
-            msg += f"\n\t{key} = {value}"
-        log(msg)
+        tmp = "MPI rc contents"
+        for key in sorted(env_rc):
+            value = env_rc[key]
+            tmp += f"\n\t{key} = {value}"
+        msg += f"{tmp}\n"
     else:
-        log("MPI rc empty")
+        msg += "MPI rc empty\n"
 
-    log(f"mpi4py implementing {mpi_env['MPIStandardVersion']} MPI standard")
+    msg += f"mpi4py implementing {mpi_env['MPIStandardVersion']} MPI standard\n"
 
     impl, impl_ver = mpi_env["MPIVendor"]
-    log(f"mpi4py vendor information\n\t{impl} {impl_ver}")
+    msg += f"mpi4py vendor information\n\t{impl} {impl_ver}\n"
 
     lib_ver = mpi_env["MPILibraryVersion"]
     if lib_ver:
-        msg = "MPI implementation library information"
+        tmp = "MPI implementation library information"
         for each in lib_ver:
-            msg += f"\n\t{each}"
-        log(msg)
+            tmp += f"\n\t{each}"
+        msg += f"{tmp}\n"
     else:
-        log("No MPI implementation library information found")
+        msg += "No MPI implementation library information found\n"
 
+    # Do not add carriage return at end of message
     env_vars = mpi_env["EnvironmentVariables"]
     if env_vars:
-        msg = "MPI-related environment variables"
-        for key, value in env_vars.items():
-            msg += f"\n\t{key} = {value}"
-        log(msg)
+        tmp = "MPI-related environment variables"
+        for key in sorted(env_vars):
+            value = env_vars[key]
+            tmp += f"\n\t{key} = {value}"
+        msg += tmp
     else:
-        log("No MPI-related environment variables found")
+        msg += "No MPI-related environment variables found"
+
+    log(msg)

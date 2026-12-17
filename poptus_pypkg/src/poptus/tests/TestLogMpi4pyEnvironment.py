@@ -1,0 +1,206 @@
+"""
+Automatic unittest of log_mpi4py_environment()
+"""
+
+import copy
+import os
+import sys
+import unittest
+try:
+    import mpi4py.MPI as MPI
+    MPI4PY_AVAILABLE = True
+except ImportError:
+    MPI4PY_AVAILABLE = False
+
+from unittest import mock
+
+import poptus
+
+
+# The underlying functionality is already tested by elsewhere.  Therefore, we
+# need only confirm correct logging here.
+#
+# IMPORTANT: All tests that run the actual function but want to control
+# enviroment variables must mock os.environ to avoid altering the user's actual
+# environment
+class TestLogMpi4pyEnvironment(unittest.TestCase):
+
+    def setUp(self):
+        # dictionary values should not be in alphabetic order
+        self.__env = {
+            "Size": 4,
+            "mpi4py_version": "3.1.4",
+            "mpi4py_rc": {"threads": True, "initialize": True},
+            "MPIStandardVersion": "3.1",
+            "MPIVendor": ("Open MPI", (4, 1, 2)),
+            "MPILibraryVersion": ["Open MPI v4.1.2", "Built on Linux"],
+            "EnvironmentVariables": {
+                "OMPI_COMM_WORLD_SIZE": "4", "OMPI_UNIVERSE_SIZE": "8",
+                "PMI_RANK": "2", "PMI_SIZE": "4",
+                "MPICH_DISABLE_SHM": "1", "MPICH_DISABLE_SOCK": "0",
+                "I_MPI_PIN": "on", "I_MPI_PIN_DOMAIN": "auto:compact"}
+        }
+
+        self.__comm = mock.Mock(name="comm")
+        self.__log = mock.Mock(name="log")
+
+    def _run(self, **overrides):
+        MODULE = sys.modules[poptus.log_mpi4py_environment.__module__]
+        TARGET = "get_mpi4py_environment"
+
+        env = copy.deepcopy(self.__env)
+        env.update(overrides)
+
+        with mock.patch.object(MODULE, TARGET, return_value=env) as mocked_get:
+            poptus.log_mpi4py_environment(self.__comm, self.__log)
+        mocked_get.assert_called_once_with(self.__comm)
+
+    def testNoMpi4pyInstallation(self):
+        # Code run in an env with no mpi4py would be unable to create a
+        # valid MPI communicator.  Therefore, we should expect this test
+        # to pass regardless of what we pass.
+        for not_a_comm in [None, "not_a_comm", 1, {}]:
+            if MPI4PY_AVAILABLE:
+                with mock.patch.object(poptus._get_mpi4py_environment,
+                                       "MPI4PY_AVAILABLE", False):
+                    poptus.log_mpi4py_environment(not_a_comm, self.__log)
+            else:
+                poptus.log_mpi4py_environment(not_a_comm, self.__log)
+            self.__log.assert_called_once_with(
+                "Unable to collect MPI environment information"
+            )
+            self.__log.reset_mock()
+
+    def testFullEnvironment(self):
+        EXPECTED = (
+            "MPI communicator size = 4\n"
+            "Using mpi4py v3.1.4\n"
+            "MPI rc contents\n"
+            "\tinitialize = True\n"
+            "\tthreads = True\n"
+            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py vendor information\n"
+            "\tOpen MPI (4, 1, 2)\n"
+            "MPI implementation library information\n"
+            "\tOpen MPI v4.1.2\n"
+            "\tBuilt on Linux\n"
+            "MPI-related environment variables\n"
+            "\tI_MPI_PIN = on\n"
+            "\tI_MPI_PIN_DOMAIN = auto:compact\n"
+            "\tMPICH_DISABLE_SHM = 1\n"
+            "\tMPICH_DISABLE_SOCK = 0\n"
+            "\tOMPI_COMM_WORLD_SIZE = 4\n"
+            "\tOMPI_UNIVERSE_SIZE = 8\n"
+            "\tPMI_RANK = 2\n"
+            "\tPMI_SIZE = 4"
+        )
+        self._run()
+        self.__log.assert_called_once_with(EXPECTED)
+
+    def testEmptyRc(self):
+        EXPECTED = (
+            "MPI communicator size = 4\n"
+            "Using mpi4py v3.1.4\n"
+            "MPI rc empty\n"
+            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py vendor information\n"
+            "\tOpen MPI (4, 1, 2)\n"
+            "MPI implementation library information\n"
+            "\tOpen MPI v4.1.2\n"
+            "\tBuilt on Linux\n"
+            "MPI-related environment variables\n"
+            "\tI_MPI_PIN = on\n"
+            "\tI_MPI_PIN_DOMAIN = auto:compact\n"
+            "\tMPICH_DISABLE_SHM = 1\n"
+            "\tMPICH_DISABLE_SOCK = 0\n"
+            "\tOMPI_COMM_WORLD_SIZE = 4\n"
+            "\tOMPI_UNIVERSE_SIZE = 8\n"
+            "\tPMI_RANK = 2\n"
+            "\tPMI_SIZE = 4"
+        )
+        self._run(mpi4py_rc={})
+        self.__log.assert_called_once_with(EXPECTED)
+
+    def testEmptyLibraryVersion(self):
+        EXPECTED = (
+            "MPI communicator size = 4\n"
+            "Using mpi4py v3.1.4\n"
+            "MPI rc contents\n"
+            "\tinitialize = True\n"
+            "\tthreads = True\n"
+            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py vendor information\n"
+            "\tOpen MPI (4, 1, 2)\n"
+            "No MPI implementation library information found\n"
+            "MPI-related environment variables\n"
+            "\tI_MPI_PIN = on\n"
+            "\tI_MPI_PIN_DOMAIN = auto:compact\n"
+            "\tMPICH_DISABLE_SHM = 1\n"
+            "\tMPICH_DISABLE_SOCK = 0\n"
+            "\tOMPI_COMM_WORLD_SIZE = 4\n"
+            "\tOMPI_UNIVERSE_SIZE = 8\n"
+            "\tPMI_RANK = 2\n"
+            "\tPMI_SIZE = 4"
+        )
+        self._run(MPILibraryVersion=[])
+        self.__log.assert_called_once_with(EXPECTED)
+
+    def testNoEnvironmentVariables(self):
+        EXPECTED = (
+            "MPI communicator size = 4\n"
+            "Using mpi4py v3.1.4\n"
+            "MPI rc contents\n"
+            "\tinitialize = True\n"
+            "\tthreads = True\n"
+            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py vendor information\n"
+            "\tOpen MPI (4, 1, 2)\n"
+            "MPI implementation library information\n"
+            "\tOpen MPI v4.1.2\n"
+            "\tBuilt on Linux\n"
+            "No MPI-related environment variables found"
+        )
+        self._run(EnvironmentVariables={})
+        self.__log.assert_called_once_with(EXPECTED)
+
+    def testAllOptionalSectionsEmpty(self):
+        EXPECTED = (
+            "MPI communicator size = 4\n"
+            "Using mpi4py v3.1.4\n"
+            "MPI rc empty\n"
+            "mpi4py implementing 3.1 MPI standard\n"
+            "mpi4py vendor information\n"
+            "\tOpen MPI (4, 1, 2)\n"
+            "No MPI implementation library information found\n"
+            "No MPI-related environment variables found"
+        )
+        self._run(mpi4py_rc={},
+                  MPILibraryVersion=[],
+                  EnvironmentVariables={})
+        self.__log.assert_called_once_with(EXPECTED)
+
+    @unittest.skipIf(not MPI4PY_AVAILABLE, "mpi4py not installed")
+    def testLogging(self):
+        comm = MPI.COMM_WORLD
+
+        messages = []
+        env = self.__env["EnvironmentVariables"]
+        with mock.patch.dict(os.environ, env, clear=True):
+            poptus.log_mpi4py_environment(comm, messages.append)
+        self.assertEqual(len(messages), 1)
+        msg = messages[0]
+        self.assertIsInstance(msg, str)
+        self.assertFalse(msg.endswith("\n"))
+
+        self.assertIn(f"MPI communicator size = {comm.Get_size()}", msg)
+        self.assertIn("Using mpi4py v", msg)
+        self.assertTrue(("MPI rc contents" in msg) ^ ("MPI rc empty" in msg))
+        self.assertTrue("mpi4py implementing" in msg and "MPI standard" in msg)
+        self.assertIn("mpi4py vendor information", msg)
+        self.assertTrue(
+            ("MPI implementation library information" in msg)
+            ^ ("No MPI implementation library information found" in msg)
+        )
+        self.assertIn("MPI-related environment variables", msg)
+        for key, value in env.items():
+            self.assertIn(f"\t{key} = {value}", msg)

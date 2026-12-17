@@ -1,13 +1,12 @@
-import os
-
 try:
     import mpi4py.MPI
-    is_mpi_available = True
-except ModuleNotFoundError:
-    is_mpi_available = False
+    MPI4PY_AVAILABLE = True
+except ImportError:
+    MPI4PY_AVAILABLE = False
+import os
 
 
-# We need tests to be able to manually set is_mpi_available=False when mpi4py is
+# We need tests to be able to manually set MPI4PY_AVAILABLE=False when mpi4py is
 # indeed installed in the testing environment.  Since that variable is in the
 # module's scope rather than the function's scope, we need the module's (i.e.,
 # file's) name to differ from the function's name.  Hence, we break standard
@@ -33,13 +32,13 @@ def get_mpi4py_environment(mpi_comm):
     :return:  ``None`` if ``mpi4py`` is not installed.  Otherwise, a ``dict`` of
         information related to ``mpi4py`` and its MPI backend as collected from
         the MPI process's local environment.  We currently include in the result
-        all env vars that match ``OMPI_*``, ``PMI_*``, ``PMIX_*``, ``MPICH_*``,
-        and ``I_MPI_*``.  If a compatible env var has not been set, then it is
-        not included.
+        all env vars that match ``OMPI_*``, ``PMI_*``, ``MPICH_*``, and
+        ``I_MPI_*``.  If a compatible env var has not been set, then it is not
+        included.
     """
-    ENV_VARS_PREFIX = ("OMPI_", "PMI_", "PMIX_", "MPICH_", "I_MPI_")
+    ENV_VARS_PREFIX = ("OMPI_", "PMI_", "MPICH_", "I_MPI_")
 
-    if not is_mpi_available:
+    if not MPI4PY_AVAILABLE:
         return None
     if not isinstance(mpi_comm, mpi4py.MPI.Comm):
         raise TypeError("mpi_comm is not a valid mpi4py communicator")
