@@ -18,7 +18,7 @@ def log_openmp_environment(log):
         the desired log tag and log level into the function.
     """
     omp_env = get_openmp_environment()
-    if omp_env is None:
+    if not omp_env:
         log("No OpenMP-related environment variables found")
         return
 
