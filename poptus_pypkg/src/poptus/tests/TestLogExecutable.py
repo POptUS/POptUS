@@ -30,7 +30,7 @@ class TestLogExecutable(unittest.TestCase):
         # Empty directory to be used as each test case sees fit.  Create so that
         # developers can inspect its contents by commenting out its deletion in
         # tearDown.
-        self.__dir = Path(tempfile.mkdtemp(dir=Path.cwd()))
+        self.__dir = Path(tempfile.mkdtemp(dir=Path.cwd(), prefix="delete_me_"))
 
         self.__exe = Path(sys.executable).resolve()
         self.assertTrue(self.__exe.is_absolute())

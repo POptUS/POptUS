@@ -21,7 +21,7 @@ def _create_error_message(cmd, stdout, stderr, message):
     return "\n".join(msg)
 
 
-def _run_command(command, timeout_sec, error):
+def _run_command(command, check, timeout_sec, error):
     """
     Execute the given command with ``subprocess.run`` in a way that is
     minimally safe for general use in ``poptus`` and in methods included in the
@@ -37,6 +37,8 @@ def _run_command(command, timeout_sec, error):
         function that does nothing or logs to a controlled destination).
 
     :param command: ``list`` that specifies the command to be run.
+    :param check: ``subprocess.run`` will raise an error if the commands exit
+        code was nonzero and this is ``True``
     :param timeout_sec: If the command execution runs longer than this number of
         seconds, an error is raised.  The argument must be a positive number.
     :param error: function derived from |poptus| logger object that accepts as its
@@ -54,7 +56,7 @@ def _run_command(command, timeout_sec, error):
 
     try:
         result = sbp.run(command,
-                         shell=False, check=True, capture_output=True,
+                         shell=False, check=check, capture_output=True,
                          timeout=timeout_sec)
         stdout = [] if result.stdout is None else result.stdout.decode().split("\n")
     except sbp.CalledProcessError as err:
@@ -78,4 +80,4 @@ def _run_command(command, timeout_sec, error):
         error(msg)
         raise RuntimeError(msg) from err
 
-    return [line.strip() for line in stdout if line.strip() != ""]
+    return result.returncode, [line.strip() for line in stdout if line.strip() != ""]

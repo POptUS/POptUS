@@ -4,23 +4,24 @@ import platform
 import sys
 
 import numpy as np
-import subprocess as sbp
 
+from ._run_command import _run_command
 from .get_git_clone_information import get_git_clone_information
 
 
 def get_python_environment():
     """
     This is not meant to provide a complete view of the Python environment.
-    Rather, it is a best effort to aid in producing traceable and reproducible
-    results.
+    Rather, it is a best-effort attempt to aid in producing traceable and
+    reproducible results.
 
     :return: Information related to the current Python environment.  If the
-        Python-specific env vars PYTHONHOME and PYTHONPATH are set, they are
-        included in the results.  If not, they are omitted.
+        Python-specific environment variables PYTHONHOME and PYTHONPATH are
+        set, they are included in the results.  If not, they are omitted.
     """
     # ----- HARDCODED VALUES
     PY_ENV_VARS = {"PYTHONHOME", "PYTHONPATH"}
+    TIMEOUT_SEC = 10.0
 
     # ----- CREATE STRUCTURE & SET PYTHON INFO
     flags = sys.flags
@@ -40,21 +41,16 @@ def get_python_environment():
             if not name.startswith("_") and not callable(getattr(flags, name))
         },
         "EnvironmentVariables": {
-            key: os.environ[key] for key in PY_ENV_VARS if key in os.environ
+            key: os.environ[key] for key in PY_ENV_VARS if key in sorted(os.environ)
         },
         "Packages": None,
         "NumPy": np.show_config(mode='dicts')
     }
 
     # ----- GET LIST OF INSTALLED PACKAGES & SANITY CHECK
-    try:
-        result = sbp.run([sys.executable, "-m", "pip", "list", "--format=json"],
-                         shell=False, check=True, capture_output=True)
-        assert result.returncode == 0
-        entries = json.loads(result.stdout.decode())
-    except (OSError, sbp.CalledProcessError, json.JSONDecodeError) as error:
-        raise RuntimeError(
-            "Unable to obtain list of packages with 'pip list'") from error
+    _, stdout = _run_command([sys.executable, "-m", "pip", "list", "--format=json"],
+                             True, TIMEOUT_SEC, print)
+    entries = json.loads("\n".join(stdout))
 
     packages_all = {}
     for entry in entries:

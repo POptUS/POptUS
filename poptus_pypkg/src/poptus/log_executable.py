@@ -60,10 +60,15 @@ def log_executable(exe, log, error):
     msg = ["Executable information", f"\t{exe}"]
     if otool_path is not None:
         msg.append("\t" + "-" * SEPARATOR_WIDTH)
-        msg += _run_command([str(otool_path), "-L", str(exe)], TIMEOUT_SEC, error)
+        _, stdout = _run_command(
+            [str(otool_path), "-L", str(exe)], True, TIMEOUT_SEC, error
+        )
+        msg += stdout
     elif objdump_path is not None:
         msg.append("\t" + "-" * SEPARATOR_WIDTH)
-        stdout = _run_command([str(objdump_path), "-p", str(exe)], TIMEOUT_SEC, error)
+        _, stdout = _run_command(
+            [str(objdump_path), "-p", str(exe)], True, TIMEOUT_SEC, error
+        )
 
         parsed = collections.defaultdict(list)
         for line in stdout:

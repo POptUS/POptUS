@@ -11,7 +11,7 @@ import poptus
 
 
 class TestNowUtc(unittest.TestCase):
-    def testNowUTC(self):
+    def test_now_utc(self):
         # Set test to confirm that hour is reported in military time.
         fake = dt.datetime(
             year=2012, month=6, day=3,

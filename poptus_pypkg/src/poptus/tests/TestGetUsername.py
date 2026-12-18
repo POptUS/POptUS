@@ -9,7 +9,7 @@ import poptus
 
 class TestGetUsername(unittest.TestCase):
 
-    def testUsername(self):
+    def test_username(self):
         username = poptus.get_username()
         self.assertTrue(isinstance(username, str))
         self.assertNotEqual(username, "")

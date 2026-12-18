@@ -11,7 +11,7 @@ import poptus
 # IMPORTANT: All tests must mock os.environ to avoid altering the user's actual
 # environment
 class TestGetPythonEnvironment(unittest.TestCase):
-    def testEnvironment(self):
+    def test_environment(self):
         KEYS = {
             "Python", "PythonFlags", "EnvironmentVariables",
             "Packages",
@@ -136,9 +136,9 @@ class TestGetPythonEnvironment(unittest.TestCase):
             self.assertTrue(isinstance(setup, list))
             for each in setup:
                 self.assertTrue(isinstance(each, str))
-                self.assertNotEqual(key, "")
+                self.assertNotEqual(each, "")
 
-    def testPythonEnvVars(self):
+    def test_python_env_vars(self):
         BASE = {"PATH": "/usr/bin", "HOME": "/home/user"}
         PATH_VALUE = "my_path"
         # This needs to be a valid value for the tests to run.
