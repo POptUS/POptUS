@@ -10,16 +10,11 @@ def log_executable(exe, log, error):
     """
     Log the absolute path and name of the given executable.  If ``otool`` is
     found, additionally log the external dependency resolution of the
-    executable.
+    executable.  Otherwise, if ``objdump`` is found, additionally log direct
+    external depedencies as well as RPATH.
 
     .. note::
         The given executable is **not** executed by this function.
-
-    .. todo::
-        Determine how to securely obtain external dependency information on
-        Linux.  Apparently ldd might execute the executable to obtain its
-        information.  This package how no knowledge of how it will be used or in
-        what situations, so cannot determine if that risk is acceptable.
 
     :param exe: Absolute path and name of executable whose information should be
         logged.  Symbolic links are not accepted.
@@ -49,22 +44,51 @@ def log_executable(exe, log, error):
 
     if shutil.which(str(exe), mode=os.F_OK | os.X_OK) is None:
         msg = (
-            f"Given exe not a file, does not exist, or cannot be executed ({exe})"
+            f"Given exe not a file, does not exist, or is not an executable ({exe})"
         )
         error(msg)
         raise FileNotFoundError(msg)
 
-    # If the set of tools used here changes, please check that its unit test is updated
-    # accordingly.
+    # If the set of tools used here changes, please check that this function's
+    # unit test is updated accordingly.
     otool_path = shutil.which("otool", mode=os.F_OK | os.X_OK)
+    objdump_path = shutil.which("objdump", mode=os.F_OK | os.X_OK)
 
-    # Messages should not terminate in a newline character
-    msg = [f"Executable information\n\t{exe}"]
+    msg = ["Executable information", f"\t{exe}"]
     if otool_path is not None:
         msg.append("\t" + "-" * SEPARATOR_WIDTH)
-        msg += _run_command_safe([str(otool_path), "-L", str(exe)], TIMEOUT_SEC, error)
+        msg += _run_command_safe([str(otool_path), "-L", str(exe)],
+                                 TIMEOUT_SEC, error)
+    elif objdump_path is not None:
+        msg.append("\t" + "-" * SEPARATOR_WIDTH)
+        stdout = _run_command_safe([str(objdump_path), "-p", str(exe)],
+                                   TIMEOUT_SEC, error)
+
+        needed = [e.strip() for e in stdout if e.strip().startswith("NEEDED")]
+        if needed:
+            msg.append("\tRequired direct external dependencies")
+            for each in needed:
+                _, lib_name = each.split()
+                msg.append(f"\t\t{lib_name.strip()}")
+        else:
+            msg.append("\tNo direct external dependencies found with objdump")
+
+        rpath = [e.strip() for e in stdout if e.strip().startswith("RPATH")]
+        if len(rpath) == 1:
+            rpath = rpath[0].replace("RPATH", "").strip()
+            msg.append("\tRPATH settings")
+            for each in rpath.split(":"):
+                msg.append(f"\t\t{each}")
+        elif len(rpath) != 0:
+            msg = "Unexpected formatting of RPATH content by objdump"
+            error(msg)
+            raise RuntimeError(msg)
+        else:
+            msg.append("\tNo RPATH information found with objdump")
     else:
         msg.append(
-            "\tUnable to collect external dependency information with otool"
+            "\tUnable to collect external dependency information with otool or objdump"
         )
+
+    # Message should not terminate in a newline character
     log("\n".join(msg))

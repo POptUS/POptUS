@@ -16,8 +16,9 @@ from unittest import mock
 import poptus
 
 # This is unfortunate coupling between the code and its tests.  Maintain this
-# synchronized to code's implementation.
-_KNOWN_TOOLS = {"otool"}
+# synchronized to code's implementation.  Try to use this so that a test will
+# fail if this is not maintained correctly.
+_KNOWN_TOOLS = {"otool", "objdump"}
 
 
 class TestLogExecutable(unittest.TestCase):
@@ -100,7 +101,7 @@ class TestLogExecutable(unittest.TestCase):
 
         for bad in NOT_AN_EXE:
             expected = (
-                "Given exe not a file, does not exist, or cannot be executed ({})"
+                "Given exe not a file, does not exist, or is not an executable ({})"
             )
             expected = expected.format(Path(bad))
 
@@ -124,7 +125,7 @@ class TestLogExecutable(unittest.TestCase):
         EXPECTED = (
             "Executable information\n"
             f"\t{self.__exe}\n"
-            "\tUnable to collect external dependency information with otool"
+            "\tUnable to collect external dependency information with otool or objdump"
         )
 
         def mock_which(exe, mode):
@@ -141,6 +142,8 @@ class TestLogExecutable(unittest.TestCase):
             self.__log.assert_called_once_with(EXPECTED)
             self.__error.assert_not_called()
 
+    @unittest.skipIf(all([shutil.which(t) is None for t in _KNOWN_TOOLS]),
+                     "No util available")
     def test_subprocess_errors(self):
         CODE = 1234
         TIMEOUT = 5.1
@@ -227,5 +230,9 @@ class TestLogExecutable(unittest.TestCase):
             msg = messages[0]
             self.assertIsInstance(msg, str)
             lines = [e for e in msg.split("\n")]
+            self.assertTrue(len(lines) > len(expected))
+            for each in lines:
+                self.assertIsInstance(each, str)
+                self.assertNotEqual(each, "")
             for i, each in enumerate(expected):
                 self.assertEqual(lines[i], each)
