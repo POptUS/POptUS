@@ -1,9 +1,10 @@
+import collections
 import os
 import shutil
 
 from pathlib import Path
 
-from ._run_command_safe import _run_command_safe
+from ._run_command import _run_command
 
 
 def log_executable(exe, log, error):
@@ -11,7 +12,8 @@ def log_executable(exe, log, error):
     Log the absolute path and name of the given executable.  If ``otool`` is
     found, additionally log the external dependency resolution of the
     executable.  Otherwise, if ``objdump`` is found, additionally log direct
-    external depedencies as well as RPATH.
+    external dependencies as well as RPATH and RUNPATH.  If RPATH or RUNPATH
+    are not logged, then either they were not reported or empty.
 
     .. note::
         The given executable is **not** executed by this function.
@@ -25,8 +27,9 @@ def log_executable(exe, log, error):
         only argument an error message to log.  Calling code should have already
         set the desired log tag into the function.
     """
-    TIMEOUT_SEC = 5
+    TIMEOUT_SEC = 5.0
     SEPARATOR_WIDTH = 80
+    OBJDUMP_TAGS = {"NEEDED", "RPATH", "RUNPATH"}
 
     if not isinstance(exe, (str, Path)):
         msg = f"Given exe not a string or Path ({exe})"
@@ -57,34 +60,36 @@ def log_executable(exe, log, error):
     msg = ["Executable information", f"\t{exe}"]
     if otool_path is not None:
         msg.append("\t" + "-" * SEPARATOR_WIDTH)
-        msg += _run_command_safe([str(otool_path), "-L", str(exe)],
-                                 TIMEOUT_SEC, error)
+        msg += _run_command([str(otool_path), "-L", str(exe)], TIMEOUT_SEC, error)
     elif objdump_path is not None:
         msg.append("\t" + "-" * SEPARATOR_WIDTH)
-        stdout = _run_command_safe([str(objdump_path), "-p", str(exe)],
-                                   TIMEOUT_SEC, error)
+        stdout = _run_command([str(objdump_path), "-p", str(exe)], TIMEOUT_SEC, error)
 
-        needed = [e.strip() for e in stdout if e.strip().startswith("NEEDED")]
-        if needed:
+        parsed = collections.defaultdict(list)
+        for line in stdout:
+            fields = line.split(None, 1)
+            if (len(fields) == 2) and (fields[0] in OBJDUMP_TAGS):
+                parsed[fields[0]].append(fields[1].strip())
+
+        if "NEEDED" in parsed:
             msg.append("\tRequired direct external dependencies")
-            for each in needed:
-                _, lib_name = each.split()
-                msg.append(f"\t\t{lib_name.strip()}")
+            for lib_name in parsed["NEEDED"]:
+                msg.append(f"\t\t{lib_name}")
         else:
             msg.append("\tNo direct external dependencies found with objdump")
 
-        rpath = [e.strip() for e in stdout if e.strip().startswith("RPATH")]
-        if len(rpath) == 1:
-            rpath = rpath[0].replace("RPATH", "").strip()
-            msg.append("\tRPATH settings")
-            for each in rpath.split(":"):
-                msg.append(f"\t\t{each}")
-        elif len(rpath) != 0:
-            msg = "Unexpected formatting of RPATH content by objdump"
-            error(msg)
-            raise RuntimeError(msg)
-        else:
-            msg.append("\tNo RPATH information found with objdump")
+        for key in OBJDUMP_TAGS.difference({"NEEDED"}):
+            if key in parsed:
+                value = parsed[key]
+                if len(value) != 1:
+                    msg = f"Unexpected formatting of {key} content by objdump"
+                    error(msg)
+                    raise RuntimeError(msg)
+                msg.append(f"\t{key} settings")
+                for each in value[0].split(":"):
+                    msg.append(f"\t\t{each}")
+            else:
+                msg.append(f"\tNo {key} information found with objdump")
     else:
         msg.append(
             "\tUnable to collect external dependency information with otool or objdump"

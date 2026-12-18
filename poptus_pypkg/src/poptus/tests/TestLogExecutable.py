@@ -1,11 +1,12 @@
 """
-Automatic unittest of log_executable()
+Automatic unit test of log_executable()
 """
 
 import inspect
 import os
 import shutil
 import sys
+import tempfile
 import unittest
 
 import subprocess as sbp
@@ -29,12 +30,7 @@ class TestLogExecutable(unittest.TestCase):
         # Empty directory to be used as each test case sees fit.  Create so that
         # developers can inspect its contents by commenting out its deletion in
         # tearDown.
-        self.__dir = Path.cwd().joinpath("delete_me")
-        if self.__dir.is_file():
-            os.remove(self.__dir)
-        elif self.__dir.is_dir():
-            shutil.rmtree(self.__dir)
-        os.mkdir(self.__dir)
+        self.__dir = Path(tempfile.mkdtemp(dir=Path.cwd()))
 
         self.__exe = Path(sys.executable).resolve()
         self.assertTrue(self.__exe.is_absolute())
@@ -66,7 +62,7 @@ class TestLogExecutable(unittest.TestCase):
         NOT_AN_EXE = {str(INSTALL_PATH), str(NOT_A_FILE), str(INIT_PY)}
         NOT_ABS_PATH = ("", ".", Path(""), self.__exe_rel_path)
 
-        self.assertEqual(shutil.which(INIT_PY, mode=os.F_OK | os.X_OK), None)
+        self.assertIsNone(shutil.which(INIT_PY, mode=os.F_OK | os.X_OK))
         self.assertFalse(NOT_A_FILE.exists())
 
         for bad in NOT_PATHLIKE:
@@ -218,7 +214,7 @@ class TestLogExecutable(unittest.TestCase):
         self.assertTrue(msg.startswith("Unable to run"))
 
     @unittest.skipIf(all([shutil.which(t) is None for t in _KNOWN_TOOLS]),
-                     "No util available")
+                     "No inspection tool available")
     def test_tool(self):
         for exe in self.__exe_all:
             expected = ["Executable information", f"\t{exe}", "\t" + "-" * 80]
