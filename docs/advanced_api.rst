@@ -1,6 +1,13 @@
 Advanced Programmatic Interface
 ===============================
 
+Internal Helpers
+----------------
+Developers should prefer to use this helper over using ``subprocess.run``
+directly.
+
+.. autofunction:: poptus._run_command_safe._run_command_safe
+
 Logging
 -------
 .. autoclass:: poptus.AbstractLogger
