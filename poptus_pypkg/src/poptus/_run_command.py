@@ -37,7 +37,7 @@ def _run_command(command, check, timeout_sec, error):
         function that does nothing or logs to a controlled destination).
 
     :param command: ``list`` that specifies the command to be run.
-    :param check: ``subprocess.run`` will raise an error if the commands exit
+    :param check: ``subprocess.run`` will raise an error if the command's exit
         code was nonzero and this is ``True``
     :param timeout_sec: If the command execution runs longer than this number of
         seconds, an error is raised.  The argument must be a positive number.
