@@ -8,7 +8,8 @@ from unittest import mock
 import poptus
 
 
-# IMPORTANT: All tests must mock os.environ to avoid altering the user's actual
+# IMPORTANT: All tests that run the actual function but want to control
+# environment variables must mock os.environ to avoid altering the user's actual
 # environment
 class TestGetPythonEnvironment(unittest.TestCase):
     def test_environment(self):
@@ -19,7 +20,7 @@ class TestGetPythonEnvironment(unittest.TestCase):
         }
         PYTHON_KEYS = {
             "sys.executable", "sys.prefix", "sys.base_prefix",
-            "PythonVersion", "PythonCompiler", "PythonBuild"
+            "PythonVersion", "PythonCompiler", "PythonBuildDate"
         }
         FLAG_KEYS = {
             "bytes_warning": int,

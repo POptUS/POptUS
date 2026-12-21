@@ -1,5 +1,5 @@
 """
-Automatic unittest of get_platform_information()
+Automatic unit tests of get_platform_information()
 """
 
 import unittest
@@ -8,7 +8,7 @@ import poptus
 
 
 class TestGetPlatformInformation(unittest.TestCase):
-    def testContent(self):
+    def test_content(self):
         KEYS = {
             "Hostname", "Machine",
             "OS", "OSVersion",

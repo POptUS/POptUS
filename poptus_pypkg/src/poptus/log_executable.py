@@ -10,7 +10,7 @@ from ._run_command import _run_command
 def log_executable(exe, log, error):
     """
     Log the absolute path and name of the given executable.  If ``otool`` is
-    found, additionally log the external dependency resolution of the
+    found, additionally log its external dependency information for the
     executable.  Otherwise, if ``objdump`` is found, additionally log direct
     external dependencies as well as RPATH and RUNPATH.  If RPATH or RUNPATH
     are not logged, then either they were not reported or empty.
@@ -18,12 +18,12 @@ def log_executable(exe, log, error):
     .. note::
         The given executable is **not** executed by this function.
 
-    :param exe: Absolute path and name of executable whose information should be
-        logged.  Symbolic links are not accepted.
-    :param log: function derived from |poptus| logger object that accepts as its
+    :param exe: Absolute path to an executable whose information should be
+        logged.  Symbolic links to an executable are not accepted.
+    :param log: Function derived from |poptus| logger object that accepts as its
         only argument a message to log.  Calling code should have already set
         the desired log tag and log level into the function.
-    :param error: function derived from |poptus| logger object that accepts as its
+    :param error: Function derived from |poptus| logger object that accepts as its
         only argument an error message to log.  Calling code should have already
         set the desired log tag into the function.
     """
@@ -78,12 +78,12 @@ def log_executable(exe, log, error):
 
         if "NEEDED" in parsed:
             msg.append("\tRequired direct external dependencies")
-            for lib_name in parsed["NEEDED"]:
+            for lib_name in sorted(parsed["NEEDED"]):
                 msg.append(f"\t\t{lib_name}")
         else:
             msg.append("\tNo direct external dependencies found with objdump")
 
-        for key in OBJDUMP_TAGS.difference({"NEEDED"}):
+        for key in sorted(OBJDUMP_TAGS.difference({"NEEDED"})):
             if key in parsed:
                 value = parsed[key]
                 if len(value) != 1:

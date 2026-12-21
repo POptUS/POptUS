@@ -1,5 +1,5 @@
 """
-Automatic unit test of log_executable()
+Automatic unit tests of log_executable()
 """
 
 import inspect
@@ -16,9 +16,9 @@ from unittest import mock
 
 import poptus
 
-# This is unfortunate coupling between the code and its tests.  Maintain this
-# synchronized to code's implementation.  Try to use this so that a test will
-# fail if this is not maintained correctly.
+# This is unfortunate coupling between the code and its tests.  Keep this
+# synchronized with the code’s implementation.  Try to use this so that a test
+# will fail if this is not maintained correctly.
 _KNOWN_TOOLS = {"otool", "objdump"}
 
 
@@ -31,11 +31,12 @@ class TestLogExecutable(unittest.TestCase):
         # developers can inspect its contents by commenting out its deletion in
         # tearDown.
         self.__dir = Path(tempfile.mkdtemp(dir=Path.cwd(), prefix="delete_me_"))
+        self.addCleanup(shutil.rmtree, self.__dir)
 
         self.__exe = Path(sys.executable).resolve()
         self.assertTrue(self.__exe.is_absolute())
         self.assertFalse(self.__exe.is_symlink())
-        self.assertNotEqual(shutil.which(self.__exe, mode=os.F_OK | os.X_OK), None)
+        self.assertIsNotNone(shutil.which(self.__exe, mode=os.F_OK | os.X_OK))
         self.__exe_all = (self.__exe, str(self.__exe))
 
         self.__symlink_to_exe = self.__dir.joinpath("symlink_to_exe.x")
@@ -50,15 +51,12 @@ class TestLogExecutable(unittest.TestCase):
         self.__log = mock.Mock(name="log")
         self.__error = mock.Mock(name="error")
 
-    def tearDown(self):
-        shutil.rmtree(self.__dir)
-
     def test_bad_exe(self):
         INIT_PY = Path(inspect.getfile(poptus)).resolve()
         INSTALL_PATH = INIT_PY.parent
         NOT_A_FILE = INSTALL_PATH.joinpath("Im_not_a_real_file.duh!")
         NOT_PATHLIKE = (None, 1.1, True, [self.__exe])
-        # Make each of these a str so that we can test both str & Path below
+        # Make each of these a str so that we can test both str and Path below
         NOT_AN_EXE = {str(INSTALL_PATH), str(NOT_A_FILE), str(INIT_PY)}
         NOT_ABS_PATH = ("", ".", Path(""), self.__exe_rel_path)
 
@@ -139,7 +137,7 @@ class TestLogExecutable(unittest.TestCase):
             self.__error.assert_not_called()
 
     @unittest.skipIf(all([shutil.which(t) is None for t in _KNOWN_TOOLS]),
-                     "No util available")
+                     "No utility available")
     def test_subprocess_errors(self):
         CODE = 1234
         TIMEOUT = 5.1
@@ -171,7 +169,7 @@ class TestLogExecutable(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         msg = messages[0]
         self.assertIsInstance(msg, str)
-        lines = [e for e in msg.split("\n")]
+        lines = msg.splitlines()
         self.assertEqual(len(lines), 8)
         self.assertEqual(lines[0], f"Unable to run command (Return code {CODE})")
         self.assertTrue(lines[1].startswith("\tsubprocess command:"))
@@ -191,7 +189,7 @@ class TestLogExecutable(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         msg = messages[0]
         self.assertIsInstance(msg, str)
-        lines = [e for e in msg.split("\n")]
+        lines = msg.splitlines()
         self.assertEqual(len(lines), 8)
         self.assertEqual(lines[0], f"Command timed out ({TIMEOUT} seconds)")
         self.assertTrue(lines[1].startswith("\tsubprocess command:"))
@@ -225,7 +223,7 @@ class TestLogExecutable(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             msg = messages[0]
             self.assertIsInstance(msg, str)
-            lines = [e for e in msg.split("\n")]
+            lines = msg.splitlines()
             self.assertTrue(len(lines) > len(expected))
             for each in lines:
                 self.assertIsInstance(each, str)

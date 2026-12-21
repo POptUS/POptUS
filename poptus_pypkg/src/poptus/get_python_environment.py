@@ -16,14 +16,17 @@ def get_python_environment():
     reproducible results.
 
     :return: Information related to the current Python environment.  If the
-        Python-specific environment variables PYTHONHOME and PYTHONPATH are
-        set, they are included in the results.  If not, they are omitted.
+        Python-specific environment variables ``PYTHONHOME`` and ``PYTHONPATH``
+        are set, they are included in the results.  If not, they are omitted.
     """
     # ----- HARDCODED VALUES
     PY_ENV_VARS = {"PYTHONHOME", "PYTHONPATH"}
-    TIMEOUT_SEC = 10.0
+    TIMEOUT_SEC = 30.0
 
     # ----- CREATE STRUCTURE & SET PYTHON INFO
+    # Rather than try to capture just interpreter flags for all possible
+    # versions and builds of Python that this might see, we will return all
+    # attributes and their values.
     flags = sys.flags
     _, build_date = platform.python_build()
 
@@ -34,14 +37,14 @@ def get_python_environment():
             "sys.base_prefix": sys.base_prefix,
             "PythonVersion": platform.python_version(),
             "PythonCompiler": platform.python_compiler(),
-            "PythonBuild": build_date
+            "PythonBuildDate": build_date
         },
         "PythonFlags": {
             name: getattr(flags, name) for name in dir(flags)
             if not name.startswith("_") and not callable(getattr(flags, name))
         },
         "EnvironmentVariables": {
-            key: os.environ[key] for key in PY_ENV_VARS if key in sorted(os.environ)
+            key: os.environ[key] for key in PY_ENV_VARS if key in os.environ
         },
         "Packages": None,
         "NumPy": np.show_config(mode='dicts')
@@ -59,11 +62,13 @@ def get_python_environment():
         version = entry["version"].strip()
         sha = "n/a"
         state = "n/a"
+        assert (name != "") and (version != "")
 
         # Only present for editable installs (pip >= 21.3)
         location = entry.get("editable_project_location")
         if location:
             sha, state = get_git_clone_information(location)
+            assert (sha != "") and (state != "")
         else:
             location = "n/a"
 
