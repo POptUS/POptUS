@@ -83,7 +83,7 @@ jobs:
       # This action fails on ubuntu-22.04 due to an inability to find the
       # libmpi.so.12 library.  We exclude that runner.
       matrix:
-        os: [ubuntu-24.04, ubuntu-26.04, macos-15, macos-26, macos-26-intel]
+        os: [ubuntu-24.04, ubuntu-26.04, macos-15, macos-26]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -126,7 +126,7 @@ jobs:
       # This action fails on ubuntu-22.04 due to an inability to find the
       # libmpi.so.12 library.  We exclude that runner.
       matrix:
-        os: [ubuntu-24.04, ubuntu-26.04, macos-15, macos-26, macos-26-intel]
+        os: [ubuntu-24.04, ubuntu-26.04, macos-15, macos-26]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
