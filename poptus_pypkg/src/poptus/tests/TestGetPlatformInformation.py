@@ -2,22 +2,36 @@
 Automatic unit tests of get_platform_information()
 """
 
-import unittest
+import unittest.mock
 
 import poptus
 
 
 class TestGetPlatformInformation(unittest.TestCase):
-    def test_content(self):
-        KEYS = {
-            "Hostname", "Machine",
-            "OS", "OSVersion",
-            "Platform", "PlatformVersion"
-        }
+    def setUp(self):
+        self.__UNKNOWN = "unknown"
+        self.__KEYS = {"Hostname", "Machine",
+                       "OS", "OSVersion",
+                       "Platform", "PlatformVersion"}
 
+    def test_error(self):
+        def mock_error():
+            raise RuntimeError("Could not determine hostname")
+
+        with unittest.mock.patch("socket.gethostname", new=mock_error):
+            info = poptus.get_platform_information()
+        self.assertEqual(set(info), self.__KEYS)
+        for key, value in info.items():
+            self.assertIsInstance(value, str)
+            if key == "Hostname":
+                self.assertEqual(value, self.__UNKNOWN)
+            else:
+                self.assertNotEqual(value, "")
+
+    def test_content(self):
         info = poptus.get_platform_information()
 
-        self.assertEqual(set(info), KEYS)
-        for key, value in info.items():
-            self.assertTrue(isinstance(value, str))
+        self.assertEqual(set(info), self.__KEYS)
+        for value in info.values():
+            self.assertIsInstance(value, str)
             self.assertNotEqual(value, "")
