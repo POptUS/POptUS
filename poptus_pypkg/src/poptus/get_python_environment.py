@@ -15,6 +15,13 @@ def get_python_environment():
     Rather, it is a best-effort attempt to aid in producing traceable and
     reproducible results.
 
+    .. todo::
+        * Once the Archiver class is introduced and uses this to archive
+          results, this function should likely be moved to the private
+          interface and accept an error logging function for passing to
+          _run_command.  We could then catch errors raised by _run_command, log
+          a meaningful error message, and propagate the error.
+
     :return: Information related to the current Python environment.  If the
         Python-specific environment variables ``PYTHONHOME`` and ``PYTHONPATH``
         are set, they are included in the results.  If not, they are omitted.
@@ -24,11 +31,11 @@ def get_python_environment():
     TIMEOUT_SEC = 30.0
 
     # ----- CREATE STRUCTURE & SET PYTHON INFO
+    _, build_date = platform.python_build()
     # Rather than try to capture just interpreter flags for all possible
     # versions and builds of Python that this might see, we will return all
     # attributes and their values.
     flags = sys.flags
-    _, build_date = platform.python_build()
 
     env = {
         "Python": {
@@ -53,10 +60,9 @@ def get_python_environment():
     # ----- GET LIST OF INSTALLED PACKAGES & SANITY CHECK
     _, stdout = _run_command([sys.executable, "-m", "pip", "list", "--format=json"],
                              True, TIMEOUT_SEC, print)
-    entries = json.loads("\n".join(stdout))
 
     packages_all = {}
-    for entry in entries:
+    for entry in json.loads("\n".join(stdout)):
         assert {"name", "version"}.issubset(entry)
         name = entry["name"].strip()
         version = entry["version"].strip()
@@ -68,9 +74,9 @@ def get_python_environment():
         location = entry.get("editable_project_location")
         if location:
             sha, state = get_git_clone_information(location)
-            assert (sha != "") and (state != "")
         else:
             location = "n/a"
+        assert (sha != "") and (state != "")
 
         assert name not in packages_all
         packages_all[name] = (version, location, sha, state)

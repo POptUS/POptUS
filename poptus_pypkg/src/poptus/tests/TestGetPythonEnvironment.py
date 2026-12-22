@@ -3,6 +3,7 @@ import sys
 import unittest
 import warnings
 
+from pathlib import Path
 from unittest import mock
 
 import poptus
@@ -58,12 +59,13 @@ class TestGetPythonEnvironment(unittest.TestCase):
 
         self.assertEqual(set(py_env["Python"]), PYTHON_KEYS)
         for value in py_env["Python"].values():
-            self.assertTrue(isinstance(value, str))
+            self.assertIsInstance(value, str)
             self.assertNotEqual(value, "")
 
         n_checked = 0
         for key, value in py_env["PythonFlags"].items():
             if key in NOT_FLAGS_KEYS:
+                self.assertIsInstance(value, int)
                 continue
             elif key not in FLAG_KEYS:
                 warnings.warn(f"Unknown Python flag setting - key={key}/value={value}")
@@ -73,7 +75,7 @@ class TestGetPythonEnvironment(unittest.TestCase):
             if value_type == int:
                 self.assertTrue(poptus.is_integer(value))
             elif value_type == bool:
-                self.assertTrue(isinstance(value, bool))
+                self.assertIsInstance(value, bool)
             else:
                 raise RuntimeError(f"Unexpected type value {value_type}")
             n_checked += 1
@@ -84,59 +86,75 @@ class TestGetPythonEnvironment(unittest.TestCase):
         names_lower = set([n.lower() for n in py_env["Packages"].keys()])
         self.assertTrue(expected.issubset(names_lower))
 
-        for name, value in py_env["Packages"].items():
+        for value in py_env["Packages"].values():
             self.assertEqual(len(value), 4)
             for each in value:
-                self.assertTrue(isinstance(each, str))
+                self.assertIsInstance(each, str)
                 self.assertNotEqual(each, "")
             self.assertNotEqual(value[0].lower(), "n/a")
+            location = value[1]
+            if location.lower() == "n/a":
+                self.assertEqual(value[2].lower(), "n/a")
+                self.assertEqual(value[3].lower(), "n/a")
+            elif value[2] == "no git":
+                self.assertTrue(Path(location).is_dir())
+                self.assertEqual(value[3].lower(), "unknown")
+            elif value[2] == "not git clone":
+                self.assertTrue(Path(location).is_dir())
+                self.assertEqual(value[3].lower(), "unknown")
+            else:
+                self.assertTrue(Path(location).is_dir())
+                self.assertNotEqual(value[2].lower(), "n/a")
+                self.assertIn(value[3].lower(), {"clean", "dirty"})
 
         self.assertEqual(set(py_env["NumPy"]), NUMPY_KEYS)
 
-        str_cfg_all = {"Compilers", "Machine Information"}
-        for key in str_cfg_all:
+        for key in {"Compilers", "Machine Information"}:
             cfg = py_env["NumPy"][key]
             self.assertTrue(len(cfg) > 0)
             for name, setup in cfg.items():
-                self.assertTrue(isinstance(name, str))
+                self.assertIsInstance(name, str)
                 self.assertNotEqual(name, "")
-                self.assertTrue(isinstance(setup, dict))
+                self.assertIsInstance(setup, dict)
+                self.assertTrue(len(setup) > 0)
                 for key, value in setup.items():
-                    self.assertTrue(isinstance(key, str))
+                    self.assertIsInstance(key, str)
                     self.assertNotEqual(key, "")
-                    self.assertTrue(isinstance(value, str))
+                    self.assertIsInstance(value, str)
                     self.assertNotEqual(value, "")
 
         build = py_env["NumPy"]["Build Dependencies"]
         self.assertTrue(len(build) > 0)
         for name, setup in build.items():
-            self.assertTrue(isinstance(name, str))
+            self.assertIsInstance(name, str)
             self.assertNotEqual(name, "")
-            self.assertTrue(isinstance(setup, dict))
+            self.assertIsInstance(setup, dict)
+            self.assertTrue(len(setup) > 0)
             for key, value in setup.items():
-                self.assertTrue(isinstance(key, str))
+                self.assertIsInstance(key, str)
                 self.assertNotEqual(key, "")
                 if isinstance(value, str):
                     self.assertNotEqual(value, "")
                 else:
-                    self.assertTrue(isinstance(value, bool))
+                    self.assertIsInstance(value, bool)
 
         cfg = py_env["NumPy"]["Python Information"]
         self.assertTrue(len(cfg) > 0)
         for key, value in cfg.items():
-            self.assertTrue(isinstance(key, str))
+            self.assertIsInstance(key, str)
             self.assertNotEqual(key, "")
-            self.assertTrue(isinstance(value, str))
+            self.assertIsInstance(value, str)
             self.assertNotEqual(value, "")
 
         simd = py_env["NumPy"]["SIMD Extensions"]
         self.assertTrue(len(simd) > 0)
         for name, setup in simd.items():
-            self.assertTrue(isinstance(name, str))
+            self.assertIsInstance(name, str)
             self.assertNotEqual(name, "")
-            self.assertTrue(isinstance(setup, list))
+            self.assertIsInstance(setup, list)
+            self.assertTrue(len(setup) > 0)
             for each in setup:
-                self.assertTrue(isinstance(each, str))
+                self.assertIsInstance(each, str)
                 self.assertNotEqual(each, "")
 
     def test_python_env_vars(self):
@@ -148,6 +166,12 @@ class TestGetPythonEnvironment(unittest.TestCase):
         with mock.patch.dict(os.environ, BASE, clear=True):
             info = poptus.get_python_environment()
         self.assertEqual(info["EnvironmentVariables"], {})
+
+        expected = {"PYTHONPATH": ""}
+        env = {**expected, **BASE}
+        with mock.patch.dict(os.environ, env, clear=True):
+            info = poptus.get_python_environment()
+        self.assertEqual(info["EnvironmentVariables"], expected)
 
         expected = {"PYTHONPATH": PATH_VALUE}
         env = {**expected, **BASE}
@@ -169,10 +193,9 @@ class TestGetPythonEnvironment(unittest.TestCase):
         self.assertEqual(info["EnvironmentVariables"], expected)
 
         # Case sensitive
-        env = {**BASE,
-               "PYTHONPATH": PATH_VALUE,
-               "PYTHON_PATH": "bad",
-               "PYTHONHoME": "bad"}
+        expected = {"PYTHONPATH": PATH_VALUE}
+        bad = {"PYTHON_PATH": "bad", "PYTHONHoME": "bad"}
+        env = {**BASE, **bad, **expected}
         with mock.patch.dict(os.environ, env, clear=True):
             info = poptus.get_python_environment()
-        self.assertEqual(info["EnvironmentVariables"], {"PYTHONPATH": PATH_VALUE})
+        self.assertEqual(info["EnvironmentVariables"], expected)
