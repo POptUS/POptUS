@@ -48,8 +48,9 @@ class TestNowUtc(unittest.TestCase):
         # ISO 8601 do.
         dt.datetime.fromisoformat("1999-12-31T23:59:59")
         dt.datetime.fromisoformat("2000-01-01T00:00:00")
-        with self.assertRaises(ValueError):
-            dt.datetime.fromisoformat("1999-12-31T24:00:00")
+        # This "failed" with Python 3.14 on an Ubuntu 26.04 runner
+        # with self.assertRaises(ValueError):
+        #     dt.datetime.fromisoformat("1999-12-31T24:00:00")
         # datetime does not accept year 0 even though ISO 8601 does.
         self.assertEqual(dt.datetime.min, dt.datetime(1, 1, 1, 0, 0))
         self.assertEqual(dt.datetime.max, dt.datetime(9999, 12, 31, 23, 59, 59, 999999))
