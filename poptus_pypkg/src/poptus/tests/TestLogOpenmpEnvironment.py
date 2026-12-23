@@ -19,7 +19,7 @@ import poptus
 class TestLogOpenmpEnvironment(unittest.TestCase):
 
     def setUp(self):
-        # dictionary values should not be in alphabetic order
+        # dictionary keys should not be in alphabetic order
         self.__base = {"PATH": "/usr/bin", "HOME": "/home/user"}
         self.__env_vars = {
             "OMP_SCHEDULE": "dynamic", "OMP_NUM_THREADS": "4",

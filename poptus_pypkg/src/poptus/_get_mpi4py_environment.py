@@ -1,14 +1,8 @@
 try:
-    # We need tests to be able to manually set MPI4PY_AVAILABLE=False when mpi4py is
-    # indeed installed in the testing environment.  Since that variable is in the
-    # module's scope rather than the function's scope, we need the module's (i.e.,
-    # file's) name to differ from the function's name.  Hence, we break standard
-    # filenaming conventions by having the file's name start with a leading
-    # underscore despite the fact that the function is in the public interface.
-    #
-    # NOTE: If a user has mpi4py installed in their environment but does not
-    # intend on using it with this package, this will still load mpi4py and
-    # initialize MPI when the package is loaded.
+    # We need tests to be able to manually set MPI4PY_AVAILABLE=False when
+    # mpi4py is indeed installed in the testing environment.  Therefore, we
+    # import at the module level despite the difficulties discussed in the
+    # function's note.
     import mpi4py.MPI
     MPI4PY_AVAILABLE = True
 except ImportError:
@@ -16,7 +10,7 @@ except ImportError:
 import os
 
 
-def get_mpi4py_environment(mpi_comm):
+def get_mpi4py_environment(mpi_comm, log_and_abort):
     """
     This does not provide a complete view of the ``mpi4py``/MPI environment.
     Rather, it is a best-effort attempt to provide a basic summary to help users
@@ -24,14 +18,21 @@ def get_mpi4py_environment(mpi_comm):
     :py:func:`log_mpi4py_environment`) as well as to aid in producing traceable
     and reproducible results.
 
-    .. todo::
-        * Once the Archiver class is introduced and uses this to archive
-          results, this function should likely be moved to the private interface
-          and accept an error logging function.  We could then log meaningful
-          error messages and propagate errors.
+    .. note::
+        This function should always be in the package's private interface and
+        should never be imported by the package when the package is imported.
+        Similarly, ``poptus`` code that imports this function should avoid
+        importing it at the module level to prevent the potentially unnecessary
+        loading of mpi4py and initialization of MPI when this package is
+        imported.  This accounts for users that have mpi4py installed in their
+        environment but do not intend on using it with this package.
 
     :param mpi_comm: MPI communicator to use to gather communicator-specific
         information (|eg| communicator size)
+    :param log_and_abort: Function derived from |poptus| logger object that
+        accepts as its only arguments the class of the Python exception to
+        raise and an error message to log.  Calling code should have already
+        set the desired log tag into the function.
     :return:  ``None`` if ``mpi4py`` cannot be imported.  Otherwise, a ``dict``
         of information related to ``mpi4py`` and its MPI backend as collected
         from the MPI process's local environment.  This includes collecting all
@@ -45,9 +46,9 @@ def get_mpi4py_environment(mpi_comm):
     if not MPI4PY_AVAILABLE:
         return None
     if not isinstance(mpi_comm, mpi4py.MPI.Comm):
-        raise TypeError("mpi_comm is not a valid mpi4py communicator")
+        log_and_abort(TypeError, "mpi_comm is not a valid mpi4py communicator")
     elif mpi_comm == mpi4py.MPI.COMM_NULL:
-        raise ValueError("mpi_comm is a null communicator")
+        log_and_abort(ValueError, "mpi_comm is a null communicator")
 
     rc = mpi4py.rc
     lib_ver = [e for e in mpi4py.MPI.Get_library_version().splitlines() if e != ""]

@@ -3,7 +3,7 @@ import unittest
 
 from unittest import mock
 
-from poptus import get_openmp_environment
+from poptus._get_openmp_environment import get_openmp_environment
 
 
 # IMPORTANT: All tests that run the actual function but want to control
