@@ -29,10 +29,13 @@ class TestGetMpi4pyEnvironment(unittest.TestCase):
                 self.assertIsNone(poptus.get_mpi4py_environment(not_a_comm))
 
     @unittest.skipIf(not MPI4PY_AVAILABLE, "mpi4py not installed")
-    def test_bad_comm(self):
+    def test_mpi4py_installed(self):
         for bad in [None, "not_a_comm", 1, {}]:
             with self.assertRaises(TypeError):
                 poptus.get_mpi4py_environment(bad)
+
+        with self.assertRaisesRegex(ValueError, "mpi_comm is a null communicator"):
+            poptus.get_mpi4py_environment(MPI.COMM_NULL)
 
         env = poptus.get_mpi4py_environment(MPI.COMM_WORLD)
         self.assertIsInstance(env, dict)
