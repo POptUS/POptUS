@@ -24,9 +24,12 @@ _KNOWN_TOOLS = {"otool", "objdump"}
 
 class TestLogExecutable(unittest.TestCase):
 
-    def setUp(self):
-        self.__RUN_ERR = "Unable to run command with subprocess"
+    def _abort(self, my_exception, msg):
+        # For the purposes of this test case, there is no need for the message
+        # to also be logged.
+        raise my_exception(msg)
 
+    def setUp(self):
         # Empty directory to be used as each test case sees fit.  Create so that
         # developers can inspect its contents by commenting out its deletion in
         # tearDown.
@@ -49,7 +52,6 @@ class TestLogExecutable(unittest.TestCase):
         self.assertFalse(self.__exe_rel_path.is_symlink())
 
         self.__log = mock.Mock(name="log")
-        self.__error = mock.Mock(name="error")
 
     def test_bad_exe(self):
         INIT_PY = Path(inspect.getfile(poptus)).resolve()
@@ -68,30 +70,27 @@ class TestLogExecutable(unittest.TestCase):
                 expected = f"Given exe not a string or Path ({bad})"
 
                 self.__log.reset_mock()
-                self.__error.reset_mock()
-                with self.assertRaises(TypeError):
-                    poptus.log_executable(bad, self.__log, self.__error)
+                with self.assertRaises(TypeError) as context:
+                    poptus.log_executable(bad, self.__log, self._abort)
                 self.__log.assert_not_called()
-                self.__error.assert_called_once_with(expected)
+                self.assertEqual(str(context.exception), expected)
 
         bad = self.__symlink_to_exe
         expected = f"Given exe is a symbolic link ({bad})"
         self.__log.reset_mock()
-        self.__error.reset_mock()
-        with self.assertRaises(ValueError):
-            poptus.log_executable(bad, self.__log, self.__error)
+        with self.assertRaises(ValueError) as context:
+            poptus.log_executable(bad, self.__log, self._abort)
         self.__log.assert_not_called()
-        self.__error.assert_called_once_with(expected)
+        self.assertEqual(str(context.exception), expected)
 
         for bad in NOT_ABS_PATH:
             with self.subTest(f"bad={bad}"):
                 expected = f"Given exe is not an absolute path ({Path(bad)})"
                 self.__log.reset_mock()
-                self.__error.reset_mock()
-                with self.assertRaises(ValueError):
-                    poptus.log_executable(bad, self.__log, self.__error)
+                with self.assertRaises(ValueError) as context:
+                    poptus.log_executable(bad, self.__log, self._abort)
                 self.__log.assert_not_called()
-                self.__error.assert_called_once_with(expected)
+                self.assertEqual(str(context.exception), expected)
 
         for bad in NOT_AN_EXE:
             expected = (
@@ -102,18 +101,16 @@ class TestLogExecutable(unittest.TestCase):
             with self.subTest(f"bad={bad}"):
                 self.assertIsInstance(bad, str)
                 self.__log.reset_mock()
-                self.__error.reset_mock()
-                with self.assertRaises(FileNotFoundError):
-                    poptus.log_executable(bad, self.__log, self.__error)
+                with self.assertRaises(FileNotFoundError) as context:
+                    poptus.log_executable(bad, self.__log, self._abort)
                 self.__log.assert_not_called()
-                self.__error.assert_called_once_with(expected)
+                self.assertEqual(str(context.exception), expected)
 
                 self.__log.reset_mock()
-                self.__error.reset_mock()
-                with self.assertRaises(FileNotFoundError):
-                    poptus.log_executable(Path(bad), self.__log, self.__error)
+                with self.assertRaises(FileNotFoundError) as context:
+                    poptus.log_executable(Path(bad), self.__log, self._abort)
                 self.__log.assert_not_called()
-                self.__error.assert_called_once_with(expected)
+                self.assertEqual(str(context.exception), expected)
 
     def test_no_tool(self):
         EXPECTED = (
@@ -130,11 +127,9 @@ class TestLogExecutable(unittest.TestCase):
 
         for exe in self.__exe_all:
             self.__log.reset_mock()
-            self.__error.reset_mock()
             with mock.patch("shutil.which", new=mock_which):
-                poptus.log_executable(exe, self.__log, self.__error)
+                poptus.log_executable(exe, self.__log, self._abort)
             self.__log.assert_called_once_with(EXPECTED)
-            self.__error.assert_not_called()
 
     @unittest.skipIf(all([shutil.which(t) is None for t in _KNOWN_TOOLS]),
                      "No utility available")
@@ -161,17 +156,16 @@ class TestLogExecutable(unittest.TestCase):
         def mock_catch_all(cmd, *args, **kwargs):
             raise TypeError("Abnormal failure")
 
-        messages = []
         with mock.patch("subprocess.run", new=mock_run_error):
-            with self.assertRaisesRegex(RuntimeError, self.__RUN_ERR):
-                poptus.log_executable(self.__exe, self.__log, messages.append)
+            with self.assertRaises(RuntimeError) as context:
+                poptus.log_executable(self.__exe, self.__log, self._abort)
         self.__log.assert_not_called()
-        self.assertEqual(len(messages), 1)
-        msg = messages[0]
+        msg = str(context.exception)
         self.assertIsInstance(msg, str)
         lines = msg.splitlines()
         self.assertEqual(len(lines), 8)
-        self.assertEqual(lines[0], f"Unable to run command (Return code {CODE})")
+        self.assertEqual(lines[0],
+                         f"Unable to run subprocess command (Return code {CODE})")
         self.assertTrue(lines[1].startswith("\tsubprocess command:"))
         self.assertEqual(lines[2], "\tstdout")
         for i, each in enumerate(STDOUT):
@@ -180,18 +174,16 @@ class TestLogExecutable(unittest.TestCase):
         for i, each in enumerate(STDERR):
             self.assertEqual(lines[6 + i], f"\t\t{each}")
 
-        messages = []
         self.__log.reset_mock()
         with mock.patch("subprocess.run", new=mock_timeout):
-            with self.assertRaisesRegex(RuntimeError, self.__RUN_ERR):
-                poptus.log_executable(self.__exe, self.__log, messages.append)
+            with self.assertRaises(RuntimeError) as context:
+                poptus.log_executable(self.__exe, self.__log, self._abort)
         self.__log.assert_not_called()
-        self.assertEqual(len(messages), 1)
-        msg = messages[0]
+        msg = str(context.exception)
         self.assertIsInstance(msg, str)
         lines = msg.splitlines()
         self.assertEqual(len(lines), 8)
-        self.assertEqual(lines[0], f"Command timed out ({TIMEOUT} seconds)")
+        self.assertEqual(lines[0], f"Subprocess command timed out ({TIMEOUT} seconds)")
         self.assertTrue(lines[1].startswith("\tsubprocess command:"))
         self.assertEqual(lines[2], "\tstdout")
         for i, each in enumerate(STDOUT):
@@ -200,14 +192,12 @@ class TestLogExecutable(unittest.TestCase):
         for i, each in enumerate(STDERR):
             self.assertEqual(lines[6 + i], f"\t\t{each}")
 
-        messages = []
         self.__log.reset_mock()
         with mock.patch("subprocess.run", new=mock_catch_all):
-            with self.assertRaisesRegex(RuntimeError, self.__RUN_ERR):
-                poptus.log_executable(self.__exe, self.__log, messages.append)
+            with self.assertRaises(RuntimeError) as context:
+                poptus.log_executable(self.__exe, self.__log, self._abort)
         self.__log.assert_not_called()
-        self.assertEqual(len(messages), 1)
-        msg = messages[0]
+        msg = str(context.exception)
         self.assertIsInstance(msg, str)
         self.assertTrue(msg.startswith("Unable to run"))
 
@@ -218,8 +208,7 @@ class TestLogExecutable(unittest.TestCase):
             expected = ["Executable information", f"\t{exe}", "\t" + "-" * 80]
 
             messages = []
-            poptus.log_executable(exe, messages.append, self.__error)
-            self.__error.assert_not_called()
+            poptus.log_executable(exe, messages.append, self._abort)
             self.assertEqual(len(messages), 1)
             msg = messages[0]
             self.assertIsInstance(msg, str)
