@@ -7,12 +7,19 @@ from pathlib import Path
 from unittest import mock
 
 import poptus
+from poptus._get_python_environment import get_python_environment
 
 
 # IMPORTANT: All tests that run the actual function but want to control
 # environment variables must mock os.environ to avoid altering the user's actual
 # environment
 class TestGetPythonEnvironment(unittest.TestCase):
+
+    def _abort(self, my_exception, msg):
+        # For the purposes of this test case, there is no need for the message
+        # to also be logged.
+        raise my_exception(msg)
+
     def test_environment(self):
         KEYS = {
             "Python", "PythonFlags", "EnvironmentVariables",
@@ -53,7 +60,7 @@ class TestGetPythonEnvironment(unittest.TestCase):
         }
 
         # Get information with actual os.environ, but don't check the env vars
-        py_env = poptus.get_python_environment()
+        py_env = get_python_environment(self._abort)
 
         self.assertEqual(set(py_env), KEYS)
 
@@ -164,32 +171,32 @@ class TestGetPythonEnvironment(unittest.TestCase):
         HOME_VALUE = sys.base_prefix
 
         with mock.patch.dict(os.environ, BASE, clear=True):
-            info = poptus.get_python_environment()
+            info = get_python_environment(self._abort)
         self.assertEqual(info["EnvironmentVariables"], {})
 
         expected = {"PYTHONPATH": ""}
         env = {**expected, **BASE}
         with mock.patch.dict(os.environ, env, clear=True):
-            info = poptus.get_python_environment()
+            info = get_python_environment(self._abort)
         self.assertEqual(info["EnvironmentVariables"], expected)
 
         expected = {"PYTHONPATH": PATH_VALUE}
         env = {**expected, **BASE}
         with mock.patch.dict(os.environ, env, clear=True):
-            info = poptus.get_python_environment()
+            info = get_python_environment(self._abort)
         self.assertEqual(info["EnvironmentVariables"], expected)
 
         expected = {"PYTHONHOME": HOME_VALUE}
         env = {**expected, **BASE}
         with mock.patch.dict(os.environ, env, clear=True):
-            info = poptus.get_python_environment()
+            info = get_python_environment(self._abort)
         self.assertEqual(info["EnvironmentVariables"], expected)
 
         expected = {"PYTHONPATH": PATH_VALUE,
                     "PYTHONHOME": HOME_VALUE}
         env = {**expected, **BASE}
         with mock.patch.dict(os.environ, env, clear=True):
-            info = poptus.get_python_environment()
+            info = get_python_environment(self._abort)
         self.assertEqual(info["EnvironmentVariables"], expected)
 
         # Case sensitive
@@ -197,5 +204,5 @@ class TestGetPythonEnvironment(unittest.TestCase):
         bad = {"PYTHON_PATH": "bad", "PYTHONHoME": "bad"}
         env = {**BASE, **bad, **expected}
         with mock.patch.dict(os.environ, env, clear=True):
-            info = poptus.get_python_environment()
+            info = get_python_environment(self._abort)
         self.assertEqual(info["EnvironmentVariables"], expected)

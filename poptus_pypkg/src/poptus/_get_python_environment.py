@@ -9,19 +9,16 @@ from ._run_command import _run_command
 from .get_git_clone_information import get_git_clone_information
 
 
-def get_python_environment():
+def get_python_environment(log_and_abort):
     """
     This is not meant to provide a complete view of the Python environment.
     Rather, it is a best-effort attempt to aid in producing traceable and
     reproducible results.
 
-    .. todo::
-        * Once the Archiver class is introduced and uses this to archive
-          results, this function should likely be moved to the private
-          interface and accept an error logging function for passing to
-          _run_command.  We could then catch errors raised by _run_command, log
-          a meaningful error message, and propagate the error.
-
+    :param log_and_abort: Function derived from |poptus| logger object that
+        accepts as its only arguments the class of the Python exception to
+        raise and an error message to log.  Calling code should have already
+        set the desired log tag into the function.
     :return: Information related to the current Python environment.  If the
         Python-specific environment variables ``PYTHONHOME`` and ``PYTHONPATH``
         are set, they are included in the results.  If not, they are omitted.
@@ -59,7 +56,7 @@ def get_python_environment():
 
     # ----- GET LIST OF INSTALLED PACKAGES & SANITY CHECK
     _, stdout = _run_command([sys.executable, "-m", "pip", "list", "--format=json"],
-                             True, TIMEOUT_SEC, print)
+                             True, TIMEOUT_SEC, log_and_abort)
 
     packages_all = {}
     for entry in json.loads("\n".join(stdout)):
@@ -73,7 +70,7 @@ def get_python_environment():
         # Only present for editable installs (pip >= 21.3)
         location = entry.get("editable_project_location")
         if location:
-            sha, state = get_git_clone_information(location)
+            sha, state = get_git_clone_information(location, log_and_abort)
         else:
             location = "n/a"
         assert (sha != "") and (state != "")

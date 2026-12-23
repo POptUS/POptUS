@@ -30,6 +30,6 @@ indirectly |via| the ``log_*`` helper functions documented in
 .. autofunction:: poptus.get_username
 .. autofunction:: poptus.get_platform_information
 .. autofunction:: poptus.get_git_clone_information
-.. autofunction:: poptus.get_python_environment
+.. autofunction:: poptus._get_python_environment.get_python_environment
 .. autofunction:: poptus._get_openmp_environment.get_openmp_environment
 .. autofunction:: poptus._get_mpi4py_environment.get_mpi4py_environment
