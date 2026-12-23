@@ -6,7 +6,7 @@ import sys
 import numpy as np
 
 from ._run_command import _run_command
-from .get_git_clone_information import get_git_clone_information
+from ._get_git_clone_information import get_git_clone_information
 
 
 def get_python_environment(log_and_abort):

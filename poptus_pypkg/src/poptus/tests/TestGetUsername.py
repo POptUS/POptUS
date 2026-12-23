@@ -6,13 +6,13 @@ import unittest
 
 from unittest import mock
 
-import poptus
+from poptus._get_username import get_username
 
 
 class TestGetUsername(unittest.TestCase):
 
     def test_username(self):
-        username = poptus.get_username()
+        username = get_username()
         self.assertIsInstance(username, str)
         self.assertNotEqual(username, "")
 
@@ -21,8 +21,8 @@ class TestGetUsername(unittest.TestCase):
             raise OSError("Could not find username")
 
         with mock.patch("getpass.getuser", new=mock_failure):
-            self.assertEqual(poptus.get_username(), "unknown")
+            self.assertEqual(get_username(), "unknown")
 
         with mock.patch("getpass.getuser", return_value=""):
             with self.assertRaisesRegex(RuntimeError, "Username is empty"):
-                poptus.get_username()
+                get_username()

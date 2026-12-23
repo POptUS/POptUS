@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 import poptus
+from poptus._get_git_clone_information import get_git_clone_information
 
 
 @unittest.skipIf(shutil.which("git") is None, "git is not installed")
@@ -38,13 +39,12 @@ class TestGetGitCloneInformation(unittest.TestCase):
         self._git(self.__repo, ["commit", "-m", "initial"], 10.0)
 
         # Confirm correct setup of repo
-        self.__head, state = poptus.get_git_clone_information(self.__repo, self._abort)
+        self.__head, state = get_git_clone_information(self.__repo, self._abort)
         self.assertEqual(self.__head,
                          self._git(self.__repo, ["rev-parse", "HEAD"], 10.0))
         self.assertEqual(state, "clean")
 
-        sha_str, state_str = poptus.get_git_clone_information(str(self.__repo),
-                                                              self._abort)
+        sha_str, state_str = get_git_clone_information(str(self.__repo), self._abort)
         self.assertEqual(sha_str, self.__head)
         self.assertEqual(state_str, state)
 
@@ -54,24 +54,24 @@ class TestGetGitCloneInformation(unittest.TestCase):
         self.assertTrue(bad.exists())
         self.assertFalse(bad.is_dir())
         with self.assertRaises(ValueError) as context:
-            poptus.get_git_clone_information(bad, self._abort)
+            get_git_clone_information(bad, self._abort)
         self.assertTrue(str(context.exception).startswith(msg))
         with self.assertRaises(ValueError) as context:
-            poptus.get_git_clone_information(str(bad), self._abort)
+            get_git_clone_information(str(bad), self._abort)
         self.assertTrue(str(context.exception).startswith(msg))
 
         bad = self.__repo.joinpath("does_not_exist")
         self.assertFalse(bad.exists())
         with self.assertRaises(ValueError) as context:
-            poptus.get_git_clone_information(bad, self._abort)
+            get_git_clone_information(bad, self._abort)
         self.assertTrue(str(context.exception).startswith(msg))
         with self.assertRaises(ValueError) as context:
-            poptus.get_git_clone_information(str(bad), self._abort)
+            get_git_clone_information(str(bad), self._abort)
         self.assertTrue(str(context.exception).startswith(msg))
 
     def test_no_git(self):
         with mock.patch("shutil.which", return_value=None):
-            sha, state = poptus.get_git_clone_information(self.__repo, self._abort)
+            sha, state = get_git_clone_information(self.__repo, self._abort)
         self.assertEqual(sha, "no git")
         self.assertEqual(state, "unknown")
 
@@ -82,31 +82,31 @@ class TestGetGitCloneInformation(unittest.TestCase):
         # error that should hopefully be easy to study.
         with tempfile.TemporaryDirectory() as tmp_dir:
             self.assertTrue(Path(tmp_dir).is_dir())
-            sha, state = poptus.get_git_clone_information(tmp_dir, self._abort)
+            sha, state = get_git_clone_information(tmp_dir, self._abort)
         self.assertEqual(sha, "not git clone")
         self.assertEqual(state, "unknown")
 
     def test_works_from_subdirectory(self):
         sub = self.__repo.joinpath("a", "b")
         sub.mkdir(parents=True)
-        self.assertEqual(poptus.get_git_clone_information(sub, self._abort),
+        self.assertEqual(get_git_clone_information(sub, self._abort),
                          (self.__head, "clean"))
 
     def test_modify_tracked_file(self):
         self.__tracked.write_text("changed\n")
-        self.assertEqual(poptus.get_git_clone_information(self.__repo, self._abort),
+        self.assertEqual(get_git_clone_information(self.__repo, self._abort),
                          (self.__head, "dirty"))
 
         self._git(self.__repo, ["add", self.__tracked], 10.0)
         self.assertEqual(
-            poptus.get_git_clone_information(self.__repo, self._abort),
+            get_git_clone_information(self.__repo, self._abort),
             (self.__head, "dirty")
         )
 
         self._git(self.__repo, ["commit", "-am", "modified"], 10.0)
         new_head = self._git(self.__repo, ["rev-parse", "HEAD"], 10.0)
         self.assertNotEqual(new_head, self.__head)
-        sha, state = poptus.get_git_clone_information(self.__repo, self._abort)
+        sha, state = get_git_clone_information(self.__repo, self._abort)
         self.assertEqual(sha, new_head)
         self.assertEqual(state, "clean")
 
@@ -115,14 +115,14 @@ class TestGetGitCloneInformation(unittest.TestCase):
         new_file = self.__repo.joinpath("new.txt")
         new_file.write_text("new\n")
         self.assertEqual(
-            poptus.get_git_clone_information(self.__repo, self._abort),
+            get_git_clone_information(self.__repo, self._abort),
             (self.__head, "clean")
         )
 
         # But if we stage it...
         self._git(self.__repo, ["add", "new.txt"], 10.0)
         self.assertEqual(
-            poptus.get_git_clone_information(self.__repo, self._abort),
+            get_git_clone_information(self.__repo, self._abort),
             (self.__head, "dirty")
         )
 
@@ -130,6 +130,6 @@ class TestGetGitCloneInformation(unittest.TestCase):
         self._git(self.__repo, ["commit", "-am", "new file"], 10.0)
         new_head = self._git(self.__repo, ["rev-parse", "HEAD"], 10.0)
         self.assertNotEqual(new_head, self.__head)
-        sha, state = poptus.get_git_clone_information(self.__repo, self._abort)
+        sha, state = get_git_clone_information(self.__repo, self._abort)
         self.assertEqual(sha, new_head)
         self.assertEqual(state, "clean")

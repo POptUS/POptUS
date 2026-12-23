@@ -4,7 +4,7 @@ Automatic unit tests of get_platform_information()
 
 import unittest.mock
 
-import poptus
+from poptus._get_platform_information import get_platform_information
 
 
 class TestGetPlatformInformation(unittest.TestCase):
@@ -19,7 +19,7 @@ class TestGetPlatformInformation(unittest.TestCase):
             raise RuntimeError("Could not determine hostname")
 
         with unittest.mock.patch("socket.gethostname", new=mock_error):
-            info = poptus.get_platform_information()
+            info = get_platform_information()
         self.assertEqual(set(info), self.__KEYS)
         for key, value in info.items():
             self.assertIsInstance(value, str)
@@ -29,7 +29,7 @@ class TestGetPlatformInformation(unittest.TestCase):
                 self.assertNotEqual(value, "")
 
     def test_content(self):
-        info = poptus.get_platform_information()
+        info = get_platform_information()
 
         self.assertEqual(set(info), self.__KEYS)
         for value in info.values():
