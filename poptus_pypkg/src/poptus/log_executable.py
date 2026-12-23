@@ -10,10 +10,10 @@ from ._run_command import _run_command
 def log_executable(exe, log, log_and_abort):
     """
     Log the absolute path and name of the given executable.  If ``otool`` is
-    found, additionally log its external dependency information for the
+    found, additionally log the external dependency information for the
     executable.  Otherwise, if ``objdump`` is found, additionally log direct
     external dependencies as well as RPATH and RUNPATH.  If RPATH or RUNPATH
-    are not logged, then either they were not reported or empty.
+    are not logged, then either they were not reported or are empty.
 
     .. note::
         The given executable is **not** executed by this function.
@@ -28,7 +28,7 @@ def log_executable(exe, log, log_and_abort):
         raise and an error message to log.  Calling code should have already
         set the desired log tag into the function.
     """
-    TIMEOUT_SEC = 5.0
+    TIMEOUT_SEC = 15.0
     SEPARATOR_WIDTH = 80
     OBJDUMP_TAGS = {"NEEDED", "RPATH", "RUNPATH"}
 

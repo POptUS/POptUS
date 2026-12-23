@@ -31,8 +31,7 @@ class TestLogExecutable(unittest.TestCase):
 
     def setUp(self):
         # Empty directory to be used as each test case sees fit.  Create so that
-        # developers can inspect its contents by commenting out its deletion in
-        # tearDown.
+        # developers can inspect its contents by commenting out addCleanup.
         self.__dir = Path(tempfile.mkdtemp(dir=Path.cwd(), prefix="delete_me_"))
         self.addCleanup(shutil.rmtree, self.__dir)
 
@@ -75,14 +74,6 @@ class TestLogExecutable(unittest.TestCase):
                 self.__log.assert_not_called()
                 self.assertEqual(str(context.exception), expected)
 
-        bad = self.__symlink_to_exe
-        expected = f"Given exe is a symbolic link ({bad})"
-        self.__log.reset_mock()
-        with self.assertRaises(ValueError) as context:
-            poptus.log_executable(bad, self.__log, self._abort)
-        self.__log.assert_not_called()
-        self.assertEqual(str(context.exception), expected)
-
         for bad in NOT_ABS_PATH:
             with self.subTest(f"bad={bad}"):
                 expected = f"Given exe is not an absolute path ({Path(bad)})"
@@ -91,6 +82,14 @@ class TestLogExecutable(unittest.TestCase):
                     poptus.log_executable(bad, self.__log, self._abort)
                 self.__log.assert_not_called()
                 self.assertEqual(str(context.exception), expected)
+
+        bad = self.__symlink_to_exe
+        expected = f"Given exe is a symbolic link ({bad})"
+        self.__log.reset_mock()
+        with self.assertRaises(ValueError) as context:
+            poptus.log_executable(bad, self.__log, self._abort)
+        self.__log.assert_not_called()
+        self.assertEqual(str(context.exception), expected)
 
         for bad in NOT_AN_EXE:
             expected = (
@@ -132,7 +131,7 @@ class TestLogExecutable(unittest.TestCase):
             self.__log.assert_called_once_with(EXPECTED)
 
     @unittest.skipIf(all([shutil.which(t) is None for t in _KNOWN_TOOLS]),
-                     "No utility available")
+                     "No inspection tool available")
     def test_subprocess_errors(self):
         CODE = 1234
         TIMEOUT = 5.1
@@ -199,7 +198,10 @@ class TestLogExecutable(unittest.TestCase):
         self.__log.assert_not_called()
         msg = str(context.exception)
         self.assertIsInstance(msg, str)
-        self.assertTrue(msg.startswith("Unable to run"))
+        lines = msg.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0], "Unable to run subprocess command")
+        self.assertNotEqual(lines[1], "")
 
     @unittest.skipIf(all([shutil.which(t) is None for t in _KNOWN_TOOLS]),
                      "No inspection tool available")
