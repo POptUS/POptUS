@@ -15,8 +15,8 @@ def get_mpi4py_environment(mpi_comm, log_and_abort):
     This does not provide a complete view of the ``mpi4py``/MPI environment.
     Rather, it is a best-effort attempt to provide a basic summary to help users
     quickly assess whether an expensive run is well-configured (see
-    :py:func:`log_mpi4py_environment`) as well as to aid in producing traceable
-    and reproducible results.
+    :py:func:`poptus.log_mpi4py_environment`) as well as to aid in producing
+    traceable and reproducible results.
 
     .. note::
         This function should always be in the package's private interface and

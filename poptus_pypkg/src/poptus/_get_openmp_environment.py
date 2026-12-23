@@ -6,8 +6,8 @@ def get_openmp_environment():
     This is not meant to provide a complete view of the OpenMP environment.
     Rather, it is a best effort to provide a basic summary that can help users
     quickly assess whether an expensive run is well configured (See
-    :py:func:`log_openmp_environment`) as well as to aid in producing traceable
-    and reproducible results.
+    :py:func:`poptus.log_openmp_environment`) as well as to aid in producing
+    traceable and reproducible results.
 
     :return: ``dict`` whose keys are all environment variables that start with
         ``OMP_``, ``GOMP_``, or ``KMP_`` (case sensitive).  Each value is the
