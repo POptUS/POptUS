@@ -39,7 +39,7 @@ def main(verbosity):
 
     # if is_lead:
     #     poptus.log_openmp_environment(log)
-    #     poptus.log_mpi4py_environment(MPI_COMM, log)
+    #     poptus.log_mpi4py_environment(MPI_COMM, log, error)
 
     # Based on design of these loggers, there is no need for application codes
     # to log based on rank.  In fact, for this test we should **not** log based
