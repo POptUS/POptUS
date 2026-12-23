@@ -1,5 +1,5 @@
 """
-Automatic unittest of log_openmp_environment()
+Automatic unit tests of log_openmp_environment()
 """
 
 import os

@@ -1,5 +1,5 @@
 """
-Automatic unittest of log_mpi4py_environment()
+Automatic unit tests of log_mpi4py_environment()
 """
 
 import copy
@@ -27,13 +27,15 @@ except ImportError:
 class TestLogMpi4pyEnvironment(unittest.TestCase):
 
     def setUp(self):
-        # dictionary keys should not be in alphabetic order
+        # dictionary keys should not be in alphabetic order.
         self.__env = {
             "Size": 4,
+            "Rank": 3,
             "mpi4py_version": "3.1.4",
             "mpi4py_rc": {"threads": True, "initialize": True},
             "MPIStandardVersion": "3.1",
             "MPIVendor": ("Open MPI", (4, 1, 2)),
+            "Processor": "my_name",
             "MPILibraryVersion": ["Open MPI v4.1.2", "Built on Linux"],
             "EnvironmentVariables": {
                 "OMPI_COMM_WORLD_SIZE": "4", "OMPI_UNIVERSE_SIZE": "8",
@@ -68,7 +70,7 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             else:
                 poptus.log_mpi4py_environment(not_a_comm, self.__log)
             self.__log.assert_called_once_with(
-                "Unable to collect MPI environment information"
+                "Unable to collect mpi4py environment information"
             )
             self.__log.reset_mock()
 
@@ -83,8 +85,8 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "MPI implementation library information\n"
-            "\tOpen MPI v4.1.2\n"
             "\tBuilt on Linux\n"
+            "\tOpen MPI v4.1.2\n"
             "MPI-related environment variables\n"
             "\tI_MPI_PIN = on\n"
             "\tI_MPI_PIN_DOMAIN = auto:compact\n"
@@ -107,8 +109,8 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "MPI implementation library information\n"
-            "\tOpen MPI v4.1.2\n"
             "\tBuilt on Linux\n"
+            "\tOpen MPI v4.1.2\n"
             "MPI-related environment variables\n"
             "\tI_MPI_PIN = on\n"
             "\tI_MPI_PIN_DOMAIN = auto:compact\n"
@@ -157,8 +159,8 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
             "mpi4py vendor information\n"
             "\tOpen MPI (4, 1, 2)\n"
             "MPI implementation library information\n"
-            "\tOpen MPI v4.1.2\n"
             "\tBuilt on Linux\n"
+            "\tOpen MPI v4.1.2\n"
             "No MPI-related environment variables found"
         )
         self._run(EnvironmentVariables={})
@@ -187,7 +189,7 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         comm = MPI.COMM_WORLD
 
         messages = []
-        mpi_env = self.__env["EnvironmentVariables"]
+        mpi_env = copy.deepcopy(self.__env["EnvironmentVariables"])
         env = {**mpi_env, **BASE}
         with mock.patch.dict(os.environ, env, clear=True):
             poptus.log_mpi4py_environment(comm, messages.append)
@@ -208,3 +210,5 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self.assertIn("MPI-related environment variables", msg)
         for key, value in mpi_env.items():
             self.assertIn(f"\t{key} = {value}", msg)
+        for key, value in BASE.items():
+            self.assertNotIn(f"\t{key} = {value}", msg)

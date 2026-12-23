@@ -14,29 +14,29 @@ import os
 # underscore despite the fact that the function is in the public interface.
 def get_mpi4py_environment(mpi_comm):
     """
-    This is not meant to provide a complete view of the ``mpi4py``/MPI
-    environment.  Rather, it is a best effort at providing a basic summary that
-    can help users quickly assess if an expensive run is well-configured (See
+    This does not provide a complete view of the ``mpi4py``/MPI environment.
+    Rather, it is a best-effort attempt to provide a basic summary to help users
+    quickly assess if an expensive run is well-configured (see
     :py:func:`log_mpi4py_environment`) as well as to aid in producing traceable
     and reproducible results.
 
     .. todo::
-        * Doesn't seem like users should have to pass an error log function to
-          this, but it does make sense for this function to raise errors.  Once
-          there are both log_* and archiver.write_* functions, should this be
-          pulled into the private interface and the error check turned into an
-          assert?  Ditto for other get_* functions?
+        * Once the Archiver class is introduced and uses this to archive
+          results, this function should likely be moved to the private interface
+          and accept an error logging function.  We could then log meaningful
+          error messages and propagate errors.
 
     :param mpi_comm: MPI communicator to use to gather comm-specific information
         (|eg| comm size)
     :return:  ``None`` if ``mpi4py`` is not installed.  Otherwise, a ``dict`` of
         information related to ``mpi4py`` and its MPI backend as collected from
-        the MPI process's local environment.  We currently include in the result
-        all env vars that match ``OMPI_*``, ``PMI_*``, ``MPICH_*``, and
-        ``I_MPI_*``.  If a compatible env var has not been set, then it is not
-        included.
+        the MPI process's local environment.  This includes logging all
+        environment variables that start with ``OMPI_``, ``PMI_``, ``MPICH_``,
+        and ``I_MPI_`` (case-sensitive).  While an environment variable is not
+        included in the output if it is not set, environment variables set to
+        the empty string are included.
     """
-    ENV_VARS_PREFIX = ("OMPI_", "PMI_", "MPICH_", "I_MPI_")
+    PREFIXES = ("OMPI_", "PMI_", "MPICH_", "I_MPI_")
 
     if not MPI4PY_AVAILABLE:
         return None
@@ -44,14 +44,12 @@ def get_mpi4py_environment(mpi_comm):
         raise TypeError("mpi_comm is not a valid mpi4py communicator")
 
     rc = mpi4py.rc
-    lib_ver = [e for e in mpi4py.MPI.Get_library_version().split("\n") if e != ""]
+    lib_ver = [e for e in mpi4py.MPI.Get_library_version().splitlines() if e != ""]
 
-    env_vars = {}
-    for key, value in os.environ.items():
-        for family in ENV_VARS_PREFIX:
-            # Allow env vars with lowercase suffix to pass through
-            if key.startswith(family) and key.replace(family, "", 1) != "":
-                env_vars[key] = value
+    # Include non-standard variables such as OMPI_ and OMPI_n_ProCs so that
+    # users might identify poorly set environment variables.
+    env_vars = {key: value for key, value in os.environ.items()
+                if key.startswith(PREFIXES)}
 
     local_env = {
         "mpi4py_version": mpi4py.__version__,

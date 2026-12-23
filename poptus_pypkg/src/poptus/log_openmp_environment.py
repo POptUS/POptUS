@@ -3,21 +3,24 @@ from .get_openmp_environment import get_openmp_environment
 
 def log_openmp_environment(log):
     """
-    Log information related to OpenMP.  This is not meant to provide a complete
-    view of the OpenMP environment.  Rather, it is a best effort to provide a
-    basic summary that can help users quickly assess if an expensive run is
-    well-configured as well as to aid in producing traceable and reproducible
-    results.
+    Log all environment variables that start with ``OMP_``, ``KMP_``, and
+    ``GOMP_`` (case sensitive).  While an environment variable is not included
+    in the output if it is not set, environment variables set to the empty
+    string are included.
 
-    This currently logs all environment variables that match ``OMP_*``,
-    ``KMP_*``, and ``GOMP_*``.  If a compatible environment variable has not
-    been set, then it is not logged.
+    This does not provide a complete view of the OpenMP environment.  Rather, it
+    is a best-effort attempt to provide a basic summary to help users quickly
+    assess if an expensive run is well-configured as well as to aid in producing
+    traceable and reproducible results.
 
     .. note::
-        Do not use this functionality if the environment variables could
-        contain sensitive information.
+        If the environment variables could contain sensitive information, then
+        either users should not use this functionality or they should take the
+        necessary steps to prevent improper logging of that information (|eg|
+        pass in a logging function that does nothing or logs to a controlled
+        destination).
 
-    :param log: function derived from |poptus| logger object that accepts as its
+    :param log: Function derived from |poptus| logger object that accepts as its
         only argument a message to log.  Calling code should have already set
         the desired log tag and log level into the function.
     """
@@ -28,8 +31,7 @@ def log_openmp_environment(log):
 
     msg = ["OpenMP-related environment variables"]
     for key in sorted(omp_env):
-        value = omp_env[key]
-        msg.append(f"\t{key} = {value}")
+        msg.append(f"\t{key} = {omp_env[key]}")
 
-    # Do not explicitly add a trailing newline to message
+    # Message should not terminate with a newline character
     log("\n".join(msg))
