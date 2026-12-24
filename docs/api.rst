@@ -31,6 +31,7 @@ their use.
 Provenance and sanity check helpers
 -----------------------------------
 
+.. autofunction:: poptus.get_username
 .. autofunction:: poptus.log_executable
 .. autofunction:: poptus.log_openmp_environment
 .. autofunction:: poptus.log_mpi4py_environment

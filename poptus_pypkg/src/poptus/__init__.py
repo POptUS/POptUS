@@ -46,6 +46,7 @@ from .Hdf5Archiver import Hdf5Archiver
 from .create_archiver import create_archiver
 
 from .now_utc import now_utc
+from .get_username import get_username
 from .log_executable import log_executable
 from .log_openmp_environment import log_openmp_environment
 from .log_mpi4py_environment import log_mpi4py_environment
