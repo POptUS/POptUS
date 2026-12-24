@@ -86,106 +86,111 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
 
     def test_full_environment(self):
         EXPECTED = (
-            "MPI communicator size = 4\n"
-            "Using mpi4py v3.1.4\n"
-            "mpi4py rc contents\n"
-            "\tinitialize = True\n"
-            "\tthreads = True\n"
-            "mpi4py using 3.1 MPI standard\n"
-            "mpi4py vendor information\n"
-            "\tOpen MPI (4, 1, 2)\n"
-            "MPI implementation library information\n"
-            "\tOpen MPI v4.1.2\n"
-            "\tBuilt on Linux\n"
-            "MPI-related environment variables\n"
-            "\tI_MPI_PIN = on\n"
-            "\tI_MPI_PIN_DOMAIN = auto:compact\n"
-            "\tMPICH_DISABLE_SHM = 1\n"
-            "\tMPICH_DISABLE_SOCK = 0\n"
-            "\tOMPI_COMM_WORLD_SIZE = 4\n"
-            "\tOMPI_UNIVERSE_SIZE = 8\n"
-            "\tPMI_RANK = 2\n"
-            "\tPMI_SIZE = 4"
+            "mpi4py/MPI environment summary\n"
+            "\tMPI communicator size = 4\n"
+            "\tUsing mpi4py v3.1.4\n"
+            "\tmpi4py rc contents\n"
+            "\t\tinitialize = True\n"
+            "\t\tthreads = True\n"
+            "\tmpi4py using 3.1 MPI standard\n"
+            "\tmpi4py vendor information\n"
+            "\t\tOpen MPI (4, 1, 2)\n"
+            "\tMPI implementation library information\n"
+            "\t\tOpen MPI v4.1.2\n"
+            "\t\tBuilt on Linux\n"
+            "\tMPI-related environment variables\n"
+            "\t\tI_MPI_PIN = on\n"
+            "\t\tI_MPI_PIN_DOMAIN = auto:compact\n"
+            "\t\tMPICH_DISABLE_SHM = 1\n"
+            "\t\tMPICH_DISABLE_SOCK = 0\n"
+            "\t\tOMPI_COMM_WORLD_SIZE = 4\n"
+            "\t\tOMPI_UNIVERSE_SIZE = 8\n"
+            "\t\tPMI_RANK = 2\n"
+            "\t\tPMI_SIZE = 4"
         )
         self._run()
         self.__log.assert_called_once_with(EXPECTED)
 
     def test_empty_rc(self):
         EXPECTED = (
-            "MPI communicator size = 4\n"
-            "Using mpi4py v3.1.4\n"
-            "mpi4py rc empty\n"
-            "mpi4py using 3.1 MPI standard\n"
-            "mpi4py vendor information\n"
-            "\tOpen MPI (4, 1, 2)\n"
-            "MPI implementation library information\n"
-            "\tOpen MPI v4.1.2\n"
-            "\tBuilt on Linux\n"
-            "MPI-related environment variables\n"
-            "\tI_MPI_PIN = on\n"
-            "\tI_MPI_PIN_DOMAIN = auto:compact\n"
-            "\tMPICH_DISABLE_SHM = 1\n"
-            "\tMPICH_DISABLE_SOCK = 0\n"
-            "\tOMPI_COMM_WORLD_SIZE = 4\n"
-            "\tOMPI_UNIVERSE_SIZE = 8\n"
-            "\tPMI_RANK = 2\n"
-            "\tPMI_SIZE = 4"
+            "mpi4py/MPI environment summary\n"
+            "\tMPI communicator size = 4\n"
+            "\tUsing mpi4py v3.1.4\n"
+            "\tmpi4py rc empty\n"
+            "\tmpi4py using 3.1 MPI standard\n"
+            "\tmpi4py vendor information\n"
+            "\t\tOpen MPI (4, 1, 2)\n"
+            "\tMPI implementation library information\n"
+            "\t\tOpen MPI v4.1.2\n"
+            "\t\tBuilt on Linux\n"
+            "\tMPI-related environment variables\n"
+            "\t\tI_MPI_PIN = on\n"
+            "\t\tI_MPI_PIN_DOMAIN = auto:compact\n"
+            "\t\tMPICH_DISABLE_SHM = 1\n"
+            "\t\tMPICH_DISABLE_SOCK = 0\n"
+            "\t\tOMPI_COMM_WORLD_SIZE = 4\n"
+            "\t\tOMPI_UNIVERSE_SIZE = 8\n"
+            "\t\tPMI_RANK = 2\n"
+            "\t\tPMI_SIZE = 4"
         )
         self._run(mpi4py_rc={})
         self.__log.assert_called_once_with(EXPECTED)
 
     def test_empty_library_version(self):
         EXPECTED = (
-            "MPI communicator size = 4\n"
-            "Using mpi4py v3.1.4\n"
-            "mpi4py rc contents\n"
-            "\tinitialize = True\n"
-            "\tthreads = True\n"
-            "mpi4py using 3.1 MPI standard\n"
-            "mpi4py vendor information\n"
-            "\tOpen MPI (4, 1, 2)\n"
-            "No MPI implementation library information found\n"
-            "MPI-related environment variables\n"
-            "\tI_MPI_PIN = on\n"
-            "\tI_MPI_PIN_DOMAIN = auto:compact\n"
-            "\tMPICH_DISABLE_SHM = 1\n"
-            "\tMPICH_DISABLE_SOCK = 0\n"
-            "\tOMPI_COMM_WORLD_SIZE = 4\n"
-            "\tOMPI_UNIVERSE_SIZE = 8\n"
-            "\tPMI_RANK = 2\n"
-            "\tPMI_SIZE = 4"
+            "mpi4py/MPI environment summary\n"
+            "\tMPI communicator size = 4\n"
+            "\tUsing mpi4py v3.1.4\n"
+            "\tmpi4py rc contents\n"
+            "\t\tinitialize = True\n"
+            "\t\tthreads = True\n"
+            "\tmpi4py using 3.1 MPI standard\n"
+            "\tmpi4py vendor information\n"
+            "\t\tOpen MPI (4, 1, 2)\n"
+            "\tNo MPI implementation library information found\n"
+            "\tMPI-related environment variables\n"
+            "\t\tI_MPI_PIN = on\n"
+            "\t\tI_MPI_PIN_DOMAIN = auto:compact\n"
+            "\t\tMPICH_DISABLE_SHM = 1\n"
+            "\t\tMPICH_DISABLE_SOCK = 0\n"
+            "\t\tOMPI_COMM_WORLD_SIZE = 4\n"
+            "\t\tOMPI_UNIVERSE_SIZE = 8\n"
+            "\t\tPMI_RANK = 2\n"
+            "\t\tPMI_SIZE = 4"
         )
         self._run(MPILibraryVersion=[])
         self.__log.assert_called_once_with(EXPECTED)
 
     def test_no_environment_variables(self):
         EXPECTED = (
-            "MPI communicator size = 4\n"
-            "Using mpi4py v3.1.4\n"
-            "mpi4py rc contents\n"
-            "\tinitialize = True\n"
-            "\tthreads = True\n"
-            "mpi4py using 3.1 MPI standard\n"
-            "mpi4py vendor information\n"
-            "\tOpen MPI (4, 1, 2)\n"
-            "MPI implementation library information\n"
-            "\tOpen MPI v4.1.2\n"
-            "\tBuilt on Linux\n"
-            "No MPI-related environment variables found"
+            "mpi4py/MPI environment summary\n"
+            "\tMPI communicator size = 4\n"
+            "\tUsing mpi4py v3.1.4\n"
+            "\tmpi4py rc contents\n"
+            "\t\tinitialize = True\n"
+            "\t\tthreads = True\n"
+            "\tmpi4py using 3.1 MPI standard\n"
+            "\tmpi4py vendor information\n"
+            "\t\tOpen MPI (4, 1, 2)\n"
+            "\tMPI implementation library information\n"
+            "\t\tOpen MPI v4.1.2\n"
+            "\t\tBuilt on Linux\n"
+            "\tNo MPI-related environment variables found"
         )
         self._run(EnvironmentVariables={})
         self.__log.assert_called_once_with(EXPECTED)
 
     def test_all_optional_sections_empty(self):
         EXPECTED = (
-            "MPI communicator size = 4\n"
-            "Using mpi4py v3.1.4\n"
-            "mpi4py rc empty\n"
-            "mpi4py using 3.1 MPI standard\n"
-            "mpi4py vendor information\n"
-            "\tOpen MPI (4, 1, 2)\n"
-            "No MPI implementation library information found\n"
-            "No MPI-related environment variables found"
+            "mpi4py/MPI environment summary\n"
+            "\tMPI communicator size = 4\n"
+            "\tUsing mpi4py v3.1.4\n"
+            "\tmpi4py rc empty\n"
+            "\tmpi4py using 3.1 MPI standard\n"
+            "\tmpi4py vendor information\n"
+            "\t\tOpen MPI (4, 1, 2)\n"
+            "\tNo MPI implementation library information found\n"
+            "\tNo MPI-related environment variables found"
         )
         self._run(mpi4py_rc={},
                   MPILibraryVersion=[],
@@ -210,6 +215,7 @@ class TestLogMpi4pyEnvironment(unittest.TestCase):
         self.assertIsInstance(msg, str)
         self.assertFalse(msg.endswith("\n"))
 
+        self.assertTrue(msg.startswith("mpi4py/MPI environment summary"))
         self.assertIn(f"MPI communicator size = {comm.Get_size()}", msg)
         self.assertIn("Using mpi4py v", msg)
         self.assertTrue(("mpi4py rc contents" in msg) ^ ("mpi4py rc empty" in msg))
