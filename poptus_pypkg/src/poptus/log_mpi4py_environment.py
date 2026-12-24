@@ -16,8 +16,8 @@ def log_mpi4py_environment(comm, log, log_and_abort):
         If the environment could contain sensitive information, then either
         users should not use this functionality or they should take the
         necessary steps to prevent improper logging of that information (|eg|
-        pass in a logging function that does nothing or logs to a controlled
-        destination).
+        pass in logging functions that do nothing or log to controlled
+        destinations).
 
     :param comm: MPI communicator to use to gather communicator-specific
         information (|eg| communicator size)
@@ -42,40 +42,41 @@ def log_mpi4py_environment(comm, log, log_and_abort):
         log_and_abort(RuntimeError,
                       "Unable to collect mpi4py environment information")
 
-    msg = [f"MPI communicator size = {mpi_env['Size']}"]
-    msg.append(f"Using mpi4py v{mpi_env['mpi4py_version']}")
+    msg = ["mpi4py/MPI environment summary",
+           f"\tMPI communicator size = {mpi_env['Size']}",
+           f"\tUsing mpi4py v{mpi_env['mpi4py_version']}"]
 
     env_rc = mpi_env["mpi4py_rc"]
     if env_rc:
-        msg.append("mpi4py rc contents")
+        msg.append("\tmpi4py rc contents")
         for key in sorted(env_rc):
-            msg.append(f"\t{key} = {env_rc[key]}")
+            msg.append(f"\t\t{key} = {env_rc[key]}")
     else:
-        msg.append("mpi4py rc empty")
+        msg.append("\tmpi4py rc empty")
 
-    msg.append(f"mpi4py using {mpi_env['MPIStandardVersion']} MPI standard")
+    msg.append(f"\tmpi4py using {mpi_env['MPIStandardVersion']} MPI standard")
 
     impl, impl_ver = mpi_env["MPIVendor"]
-    msg.append("mpi4py vendor information")
-    msg.append(f"\t{impl} {impl_ver}")
+    msg.append("\tmpi4py vendor information")
+    msg.append(f"\t\t{impl} {impl_ver}")
 
     lib_ver = mpi_env["MPILibraryVersion"]
     if lib_ver:
         # Print in exact order in case there is an ordered relationship between
         # lines.
-        msg.append("MPI implementation library information")
+        msg.append("\tMPI implementation library information")
         for each in lib_ver:
-            msg.append(f"\t{each}")
+            msg.append(f"\t\t{each}")
     else:
-        msg.append("No MPI implementation library information found")
+        msg.append("\tNo MPI implementation library information found")
 
     env_vars = mpi_env["EnvironmentVariables"]
     if env_vars:
-        msg.append("MPI-related environment variables")
+        msg.append("\tMPI-related environment variables")
         for key in sorted(env_vars):
-            msg.append(f"\t{key} = {env_vars[key]}")
+            msg.append(f"\t\t{key} = {env_vars[key]}")
     else:
-        msg.append("No MPI-related environment variables found")
+        msg.append("\tNo MPI-related environment variables found")
 
     # Message should not terminate with a newline character
     log("\n".join(msg))

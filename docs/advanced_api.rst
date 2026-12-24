@@ -21,13 +21,16 @@ Logging
 .. autoclass:: poptus.MpiWorkerLogger
     :members: level, is_lead_logger, log, warn, error
 
+Archiving
+---------
+.. autoclass:: poptus.AbstractArchiver
+    :members:
+
 Provenance Helper Functions
 ---------------------------
-While users are free to use the following directly, they may prefer to use them
-indirectly |via| the ``log_*`` helper functions documented in
-:numref:`public_api_section`.
+The following private functions support the public ``log_*`` helper functions
+documented in :numref:`public_api_section`.
 
-.. autofunction:: poptus._get_username.get_username
 .. autofunction:: poptus._get_platform_information.get_platform_information
 .. autofunction:: poptus._get_git_clone_information.get_git_clone_information
 .. autofunction:: poptus._get_python_environment.get_python_environment
