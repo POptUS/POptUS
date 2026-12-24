@@ -1,8 +1,6 @@
 import os
 import abc
 
-import numpy as np
-
 from pathlib import (
     Path, PurePosixPath
 )
@@ -16,9 +14,9 @@ from ._constants import (
     ARCHIVE_MODEL_GROUP
 )
 from .LogicError import LogicError
-from ._get_mpi4py_environment import get_mpi4py_environment
+from ._write_mpi4py_environment import write_mpi4py_environment
 from ._get_openmp_environment import get_openmp_environment
-from ._get_python_environment import get_python_environment
+from ._write_python_environment import write_python_environment
 from ._get_platform_information import get_platform_information
 from .create_log_functions import create_log_functions
 
@@ -430,36 +428,8 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
         not provide a complete view of the environment.  Rather, it is a
         best-effort attempt to aid in producing traceable and reproducible
         results.
-
-        .. todo::
-            * Write PythonFlags and NumPy
         """
-        KEYS = {"sys.executable", "sys.prefix", "sys.base_prefix",
-                "PythonVersion", "PythonCompiler", "PythonBuildDate"}
-
-        group = ARCHIVE_METHOD_GROUP.joinpath("SoftwareEnvironment")
-        self.create_group(group)
-
-        env_py = get_python_environment(self._log_and_abort)
-        for key in KEYS:
-            self.write_attribute(group.joinpath(key), env_py["Python"][key])
-
-        for key, value in env_py["EnvironmentVariables"].items():
-            self.write_attribute(group.joinpath(key), value)
-
-        packages = env_py["Packages"]
-        packages_arr = np.array(sorted(packages.keys()), dtype="S")
-
-        arrays = [packages_arr]
-        dtype = [("package", packages_arr.dtype)]
-        for i, name in enumerate(["version", "location", "sha", "state"]):
-            arr = np.array([packages[key.decode()][i] for key in packages_arr],
-                           dtype="S")
-            arrays.append(arr)
-            dtype.append((name, arr.dtype))
-        packages_arr = np.rec.fromarrays(arrays, dtype)
-
-        self.write_table(group.joinpath("Packages"), packages_arr)
+        write_python_environment(self, self._log_and_abort)
 
     def write_openmp_environment(self, group):
         """
@@ -500,53 +470,9 @@ class AbstractArchiver(metaclass=abc.ABCMeta):
         This same information can be logged with
         :py:func:`poptus.log_mpi4py_environment`.
 
-        .. todo::
-            * Archive all information provided by getter.
-
         :param group: Pre-existing group in which the information should be
             archived
         :param comm: MPI communicator to use to gather communicator-specific
             information (|eg| communicator size)
         """
-        mpi_group = group.joinpath("MPI")
-        mpi4py_group = mpi_group.joinpath("mpi4py")
-        rc_group = mpi4py_group.joinpath("rc")
-        vendor_group = mpi_group.joinpath("Vendor")
-        self.create_group(mpi_group)
-        self.create_group(mpi4py_group)
-        self.create_group(rc_group)
-        self.create_group(vendor_group)
-
-        mpi_env = get_mpi4py_environment(comm, self._log_and_abort)
-
-        # -- General MPI
-        self.write_attribute(
-            mpi_group.joinpath("CommSize"), mpi_env["Size"]
-        )
-
-        env_vars = mpi_env["EnvironmentVariables"]
-        for key, value in env_vars.items():
-            self.write_attribute(mpi_group.joinpath(key), value)
-
-        # -- mpi4py specific
-        self.write_attribute(
-            mpi4py_group.joinpath("Version"), mpi_env["mpi4py_version"]
-        )
-        self.write_attribute(
-            mpi4py_group.joinpath("Standard"), mpi_env["MPIStandardVersion"]
-        )
-        for key, value in mpi_env["mpi4py_rc"] .items():
-            if value is None:
-                self.write_attribute(rc_group.joinpath(key), "None")
-            else:
-                self.write_attribute(rc_group.joinpath(key), value)
-
-        impl, impl_ver = mpi_env["MPIVendor"]
-        self.write_attribute(mpi4py_group.joinpath("Vendor"), impl)
-        self.write_attribute(mpi4py_group.joinpath("VendorVersion"), impl_ver)
-
-        # -- mpi4py backend
-        lib_ver_arr = np.array(mpi_env["MPILibraryVersion"], dtype="S")
-        dtype = [("Information", lib_ver_arr.dtype)]
-        lib_ver_arr = np.rec.fromarrays((lib_ver_arr), dtype)
-        self.write_table(vendor_group.joinpath("LibraryInformation"), lib_ver_arr)
+        write_mpi4py_environment(self, group, comm, self._log_and_abort)
