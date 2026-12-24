@@ -1,13 +1,9 @@
-import sys
-
 import datetime as dt
 
 
 def now_utc():
     """
-    :return: Current date/time in UTC as an ISO8601-format string.
+    :return: Current timestamp as an ISO 8601 string YYYY-MM-DDThh:mm:ss.uuuuuu+00:00,
+        where uuuuuu represents microseconds and the zero offset indicates UTC.
     """
-    py_version = sys.version_info
-    assert py_version.major == 3
-    tz_utc = dt.UTC if py_version.minor >= 11 else dt.timezone.utc
-    return dt.datetime.now(tz_utc).strftime('%Y-%m-%dT%H:%M:%S.%f UTC')
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds")

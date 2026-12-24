@@ -1,3 +1,5 @@
+.. _public_api_section:
+
 Programmatic Interface
 ======================
 .. automodule:: poptus
@@ -5,6 +7,10 @@ Programmatic Interface
 Infrastructure
 --------------
 .. autofunction:: poptus.test
+
+General
+-------
+.. autofunction:: poptus.now_utc
 
 Logging
 -------
@@ -21,3 +27,10 @@ Variable Check Helpers
 Since the variable check helpers are used only by developers, their interfaces
 are presented in :numref:`var_check_section`, which also motivates and describes
 their use.
+
+Provenance and sanity check helpers
+-----------------------------------
+
+.. autofunction:: poptus.log_executable
+.. autofunction:: poptus.log_openmp_environment
+.. autofunction:: poptus.log_mpi4py_environment
